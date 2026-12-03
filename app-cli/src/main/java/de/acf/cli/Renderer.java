@@ -30,12 +30,20 @@ final class Renderer {
         console.println();
     }
 
-    /** @return Rückgabewert für das Programm ({@link Main#OK}, {@link Main#QA_FAILED}, …) */
-    static int render(PrintStream console, ToolPaths tools, Path story, Path output, VideoPipeline.Settings settings,
-                      CancellationToken token) {
+    /**
+     * Ergebnis eines Rendervorgangs.
+     *
+     * @param code   Rückgabewert für das Programm ({@link Main#OK}, {@link Main#QA_FAILED}, …)
+     * @param result das erzeugte Video, {@code null} wenn keines entstanden ist
+     * @param error  verständliche Fehlermeldung, {@code null} bei Erfolg
+     */
+    record Outcome(int code, VideoPipeline.Result result, String error) {
+    }
+
+    static Outcome render(PrintStream console, ToolPaths tools, Path story, Path output,
+                          VideoPipeline.Settings settings, VideoPipeline.Listener listener, CancellationToken token) {
         try {
-            VideoPipeline.Result result = new VideoPipeline(tools).run(story, output, settings,
-                    new ConsoleProgress(console), token);
+            VideoPipeline.Result result = new VideoPipeline(tools).run(story, output, settings, listener, token);
             console.println();
             console.println(result.qa().toText());
             console.println("Ausgabe (" + settings.label() + "):");
@@ -47,25 +55,26 @@ final class Renderer {
                     + " Bilder + " + result.overview().getFileName() + ")");
             console.println();
             console.println("Hinweis: Technische Prüfungen ersetzen keine Sichtkontrolle – bitte Video ansehen.");
-            return result.qa().passed() ? Main.OK : Main.QA_FAILED;
+            return result.qa().passed() ? new Outcome(Main.OK, result, null)
+                    : new Outcome(Main.QA_FAILED, result, "QA-Prüfung nicht bestanden (siehe " + result.report() + ")");
         } catch (CancelledException e) {
             console.println();
             console.println("Abgebrochen.");
-            return Main.CANCELLED;
+            return new Outcome(Main.CANCELLED, null, "Abgebrochen");
         } catch (StoryValidationException | JsonFormatException e) {
             console.println();
             console.println("FEHLER in der Story-Datei: " + e.getMessage());
-            return Main.INPUT_ERROR;
+            return new Outcome(Main.INPUT_ERROR, null, "Story-Datei: " + e.getMessage());
         } catch (AcfException e) {
             console.println();
             console.println("FEHLER: " + e.getMessage());
             LOG.error("Erzeugung fehlgeschlagen", e);
-            return Main.RUNTIME_ERROR;
+            return new Outcome(Main.RUNTIME_ERROR, null, e.getMessage());
         } catch (RuntimeException e) {
             console.println();
             console.println("Unerwarteter Fehler: " + e + " (Details in logs/acf.log)");
             LOG.error("Unerwarteter Fehler", e);
-            return Main.RUNTIME_ERROR;
+            return new Outcome(Main.RUNTIME_ERROR, null, "Unerwarteter Fehler: " + e);
         }
     }
 }

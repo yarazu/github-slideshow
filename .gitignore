@@ -25,6 +25,8 @@ bin/
 /out-*/
 logs/
 /tools/
+# Lokale Datenbank (Läufe, Stories, Videos)
+/daten/
 
 # --- Geheimnisse: niemals committen ---
 # API-Schlüssel gehören in den Konfigurationsdialog bzw. den Windows Credential Manager.

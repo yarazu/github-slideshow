@@ -1,12 +1,43 @@
 # Status
 
-Stand nach **Meilenstein 2 – Skripterzeugung mit Claude + sichere Schlüsselablage** (2026-12-03).
+Stand nach **Meilenstein 3 – Datenbank, Verlauf und Dublettenprüfung** (2026-12-03).
 
 **Die Anbindung an Claude ist ungetestet gegen die echte API** – in der Entwicklungsumgebung war
 kein Anthropic-Schlüssel hinterlegt. Getestet wurde gegen einen lokalen Mock-Server.
 Videos aus Meilenstein 1 und aus dem Fallback sind ein **lokaler Test ohne KI-Anbieter**.
 
 ## Funktioniert
+
+- (M3, 2026-12-03) Neues Modul `persistence`: SQLite (sqlite-jdbc 3.54.1.0) mit Flyway 13.13.0; Migration
+  `V1__grundschema.sql` mit Tabellen für Projekte, Workflow-Läufe (Status, Dauer, Fehler), Schritte je Lauf,
+  Stories, Szenen, Charaktere, Videos und API-Aufrufe (Anbieter, Modell, Tokens bzw. Zeichen, Dauer, Kosten).
+  Fremdschlüssel werden erzwungen. Ort: `daten/acf.db`, änderbar mit `--datenbank` oder `ACF_DB`.
+- (M3, 2026-12-03) Migrationen getestet auf leerer Datenbank, beim erneuten Öffnen einer gefüllten Datenbank
+  (nichts doppelt) und mit einer zusätzlichen Test-Migration V2 auf einer bestehenden Datenbank mit Daten.
+  Eine kaputte Datei ergibt eine verständliche Fehlermeldung.
+- (M3, 2026-12-03) Jeder Lauf von `acf STORY` und `acf generieren` (auch der Fallback ohne Schlüssel) wird mit
+  jedem Schritt gespeichert: KI-Schritte (Entwurf, Länge messen, Korrekturrunden) und Pipeline-Schritte
+  (Story prüfen, Sprachausgabe, Bilder rendern, QA) mit Status, Start, Ende, Dauer und Fehler; dazu Story mit
+  Szenen und Figuren, jeder KI-Aufruf (ohne Inhalte) und das Video mit Länge, Format, Größe und QA-Ergebnis.
+  Status: läuft, erfolgreich, QA fehlgeschlagen, fehlgeschlagen, abgebrochen.
+- (M3, 2026-12-03) Nachvollziehbar nach Neustart: Ende-zu-Ende geprüft mit getrennten Prozessen – Beispielvideo
+  rendern (101,4 s, alle QA-Prüfungen bestanden), danach `acf laeufe zeigen 1` in einem neuen Prozess zeigt alle
+  4 Schritte mit Dauer, Story, Figuren und Video; Fallback-Lauf aus `generieren` ebenso; ein mit SIGTERM
+  abgebrochener Lauf steht als „abgebrochen“ mit dem abgebrochenen Schritt in der Datenbank.
+- (M3, 2026-12-03) Dublettenprüfung lokal ohne KI, vor dem ersten Aufruf an Claude: normalisierter Vergleich
+  (Kleinschreibung, Umlaute, Satzzeichen, Füllwörter wie „ein“, „der“) und Trigramm-Ähnlichkeit (Jaccard).
+  Schwellwert `--aehnlichkeit` (Standard 0,6); bei Treffern wird nichts erzeugt (Rückgabewert 2), mit
+  `--trotzdem` bewusst doch. Es zählen nur Themen, aus denen Claude wirklich eine Story geschrieben hat.
+- (M3, 2026-12-03) Die letzten N Themen (`--verlauf`, Standard 20, 0 = aus) gehen als „NICHT WIEDERHOLEN“ in
+  den Story-Prompt (im Test am Inhalt der Anfrage an den Mock-Server geprüft).
+- (M3, 2026-12-03) Neue Befehle: `acf videos liste [--projekt] [--anzahl]`, `acf videos loeschen ID [--ja]`
+  (MP4 + SRT + Datenbank-Eintrag, Rückfrage j/N; Lauf und Story bleiben im Verlauf), `acf laeufe liste`,
+  `acf laeufe zeigen ID`. Läufe lassen sich mit `--projekt NAME` einem Projekt zuordnen.
+- (M3, 2026-12-03) Wird eine Videodatei von einem späteren Lauf überschrieben (gleicher Ausgabeordner), wird der
+  ältere Eintrag als „überschrieben“ markiert; Löschen des alten Eintrags lässt die neue Datei stehen.
+- (M3, 2026-12-03) `./gradlew build` grün: 154 Tests (34 neu in M3: Migrationen, Repositories, Lauf-Protokoll,
+  Dublettenprüfung, Normalisierung/Trigramme, CLI-Befehle `videos`/`laeufe`, Dublette ohne Anfrage an Claude,
+  Themen im Prompt, fehlgeschlagener KI-Lauf vollständig gespeichert).
 
 - (M1, 2026-12-03) Gradle-Multi-Modul-Projekt mit Java 21: `core`, `animation`, `audio`, `render`, `app-cli`.
   `./gradlew build` ist grün (80 Tests, davon 3 mit echtem FFmpeg und 1 mit echtem Piper).
@@ -78,6 +109,21 @@ Videos aus Meilenstein 1 und aus dem Fallback sind ein **lokaler Test ohne KI-An
 
 ## Eingeschränkt
 
+- (M3, 2026-12-03) **Datenbank unter Windows ungetestet** (sqlite-jdbc bringt die native Bibliothek für Windows mit;
+  geprüft nur unter Linux). Der Standardort `daten/acf.db` ist relativ zum Arbeitsordner; ein fester Ort im
+  Benutzerprofil folgt mit der Oberfläche bzw. dem Installer.
+- (M3, 2026-12-03) Wird das Programm hart beendet (Absturz, `kill -9`, Stromausfall), bleibt der Lauf auf „läuft“;
+  die Anzeige lautet deshalb „läuft (oder unterbrochen)“. Strg+C/SIGTERM werden sauber als „abgebrochen“ gespeichert.
+- (M3, 2026-12-03) Die Dublettenprüfung vergleicht Schreibweisen, nicht Bedeutungen: „Roboter kocht“ und „Maschine
+  am Herd“ gelten als verschieden. Der Schwellwert 0,6 beruht auf wenigen Beispielen (Tippfehler/Plural ≈ 0,7–0,9,
+  anderes Verb ≈ 0,4–0,5, fremdes Thema < 0,15).
+- (M3, 2026-12-03) Gelöscht werden nur Video und Untertitel; QA-Bericht, Standbilder und `story.json` bleiben im
+  Ausgabeordner. Läufe und Stories selbst lassen sich noch nicht löschen.
+- (M3, 2026-12-03) Die Spalte für TTS-Zeichen in `api_calls` ist angelegt, wird aber erst mit Cloud-Stimmen (M7) befüllt;
+  Piper-Aufrufe sind lokal und werden nicht als API-Aufruf gezählt.
+- (M3, 2026-12-03) Kein eigenes Kommando zum Anlegen/Umbenennen von Projekten; ein Projekt entsteht beim ersten
+  Lauf mit `--projekt NAME`.
+
 - (M2, 2026-12-03) **Ungetestet gegen die echte Anthropic-API**: Story-Erzeugung, Längenkorrektur, Verbindungstest,
   Fehlertexte und Token-Zählung sind nur gegen den Mock-Server geprüft. Ob Claude mit dem Prompt zuverlässig
   gültige Geschichten in passender Länge liefert und ob die API das JSON-Schema ohne Beanstandung annimmt, ist offen.
@@ -119,7 +165,6 @@ Videos aus Meilenstein 1 und aus dem Fallback sind ein **lokaler Test ohne KI-An
 ## Fehlt noch
 
 - Echter Test von `acf generieren` mit einem Anthropic-Schlüssel und ein Claude-Demo-Video in `demo/` (sobald ein Schlüssel hinterlegt ist)
-- Datenbank (SQLite/Flyway), Projektverwaltung, Content Memory – M3
 - Desktop-Oberfläche (JavaFX) mit Video Generator – M4
 - Character Studio, weitere Figuren – M5; Ausbau der Animations-Engine – M6
 - Cloud-Stimmen und besseres Lip-Sync – M7; Musik, Soundeffekte, TikTok-Untertitel – M8

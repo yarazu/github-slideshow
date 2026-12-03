@@ -3,11 +3,12 @@
 Desktop-Anwendung (Windows zuerst), die aus einem Thema automatisch ein animiertes
 2D-Cartoon-Video (60–180 s, 9:16, mit Stimme und Untertiteln) als MP4 erzeugt.
 
-> **Stand: Meilenstein 2 – Skripterzeugung mit Claude.** Es gibt noch keine Oberfläche.
+> **Stand: Meilenstein 3 – Datenbank, Verlauf und Dublettenprüfung.** Es gibt noch keine Oberfläche.
 > Die Kommandozeile macht aus einer Story-Datei (JSON) ein Video – komplett offline
 > („lokaler Test ohne KI-Anbieter“) – oder lässt mit `acf generieren` Claude (Anthropic)
 > aus einem Thema die Story schreiben. Die Anbindung an Claude ist bisher **nur gegen einen
-> Mock-Server getestet, ungetestet gegen die echte API**. Was genau funktioniert, steht in
+> Mock-Server getestet, ungetestet gegen die echte API**. Jeder Lauf wird mit allen Schritten
+> in einer SQLite-Datenbank gespeichert. Was genau funktioniert, steht in
 > [docs/STATUS.md](docs/STATUS.md).
 
 ## Was Meilenstein 1 kann
@@ -36,6 +37,16 @@ Ein mit diesem Stand erzeugtes Beispiel liegt in [`demo/`](demo/).
   (verdeckte Eingabe), `acf schluessel pruefen` (mit Verbindungstest), `acf schluessel loeschen`
 - Token-Verbrauch und Kosten je Aufruf aus einer Preistabelle ([`config/preise.json`](config/preise.json))
 - ohne Schlüssel: Fallback auf die Beispielgeschichte mit deutlichem Hinweis
+
+## Was Meilenstein 3 dazu kann
+
+- jeder Lauf landet mit allen Schritten (Status, Dauer, Fehler), Story, Szenen, Figuren,
+  KI-Aufrufen (Tokens, Kosten – keine Inhalte) und Video in `daten/acf.db` (SQLite, Flyway-Migrationen)
+- `acf laeufe liste` / `acf laeufe zeigen ID`: jeden Lauf auch nach einem Neustart nachvollziehen
+- `acf videos liste` / `acf videos loeschen ID`: Videos anzeigen und löschen (Datei + Eintrag, mit Rückfrage)
+- Dublettenprüfung vor dem Aufruf an Claude: gleiche oder sehr ähnliche Themen werden erkannt
+  (lokal, Trigramm-Ähnlichkeit, Schwellwert einstellbar)
+- Claude bekommt die letzten Themen als „nicht wiederholen“ mit
 
 ## Installation unter Windows
 
@@ -205,11 +216,48 @@ bei Bedarf bis zu 2 Korrekturrunden → `out/story.json` → Video wie oben. Im 
 | `--aufwand STUFE` | `low`, `medium`, `high`, `xhigh`, `max` (Standard: `medium`) |
 | `--preise DATEI` | Preistabelle (Standard: `config/preise.json`) |
 | `--zeitlimit SEKUNDEN` | Zeitlimit je Anfrage (Standard: 600) |
+| `--projekt NAME` | Projekt, unter dem der Lauf gespeichert wird (Standard: `Standard`; gibt es auch ohne `generieren`) |
+| `--aehnlichkeit WERT` | ab dieser Trigramm-Ähnlichkeit (0–1) gilt ein Thema als schon umgesetzt (Standard: 0.6) |
+| `--trotzdem` | auch bei gleichem oder sehr ähnlichem Thema erzeugen |
+| `--verlauf ANZAHL` | so viele frühere Themen bekommt Claude als „nicht wiederholen“ (Standard: 20, 0 = aus) |
+| `--datenbank DATEI` | andere Verlaufsdatenbank (gibt es bei allen Befehlen, sonst `ACF_DB` oder `daten/acf.db`) |
 
 Kosten: Die Preise stehen nicht im Code, sondern in [`config/preise.json`](config/preise.json)
 mit Quelle (<https://platform.claude.com/docs/en/about-claude/pricing>) und Abrufdatum –
 bei Preisänderungen dort anpassen. Ohne Schlüssel rendert `generieren` die Beispielgeschichte
 und weist deutlich darauf hin, dass das Thema nicht umgesetzt wurde.
+
+Bevor Claude gefragt wird, vergleicht das Programm das Thema mit allen Themen, aus denen
+schon eine Story entstanden ist. Ist es gleich (nach Normalisierung: Groß-/Kleinschreibung,
+Umlaute, Satzzeichen, Füllwörter) oder ähnlicher als der Schwellwert, bricht es ab, ohne etwas
+an Claude zu senden, und listet die Treffer – hier für das Thema „Ein Robotter lernt kochen“:
+
+```text
+ÄHNLICHES THEMA: Zu diesem Thema gibt es schon 1 Story/Storys:
+  - "Ein Roboter lernt Kochen" (Ähnlichkeit 87 %, Story 4 vom 03.12.2026 15:12:32)
+```
+
+## Verlauf: Läufe und Videos
+
+Alle Läufe stehen in der SQLite-Datenbank `daten/acf.db` (wird beim ersten Start angelegt und
+bei neuen Programmversionen automatisch migriert).
+
+```bat
+app-cli\build\install\acf\bin\acf.bat laeufe liste
+app-cli\build\install\acf\bin\acf.bat laeufe zeigen 3
+app-cli\build\install\acf\bin\acf.bat videos liste --projekt Standard
+app-cli\build\install\acf\bin\acf.bat videos loeschen 3
+```
+
+| Befehl | Inhalt |
+|---|---|
+| `laeufe liste [--anzahl N]` | Läufe, neueste zuerst: Art, Thema bzw. Story-Datei, Dauer, Status |
+| `laeufe zeigen ID` | ein Lauf mit allen Schritten (Status, Dauer, Fehler), Story, Figuren, KI-Aufrufen mit Kosten und Video |
+| `videos liste [--projekt NAME] [--anzahl N]` | Videos mit Titel, Länge, QA-Ergebnis und ob die Datei noch da ist |
+| `videos loeschen ID [--ja]` | löscht MP4 und Untertitel und den Eintrag (Rückfrage j/N, `--ja` ohne Rückfrage); Lauf und Story bleiben im Verlauf |
+
+Ein Lauf, der auf „läuft (oder unterbrochen)“ steht, obwohl kein Programm mehr läuft, wurde
+hart beendet (z. B. Absturz). Mit Strg+C abgebrochene Läufe stehen als „abgebrochen“ drin.
 
 ## Eigene Geschichte schreiben
 
@@ -250,12 +298,13 @@ Das Skript installiert bei Bedarf Java 21 und FFmpeg (apt) sowie Piper und die S
 
 | Modul | Aufgabe |
 |---|---|
-| `core` | Datenmodell (Story, Szenen, Dialogzeilen), JSON-Lesen und -Prüfen, Character-Presets, Zeitplan |
+| `core` | Datenmodell (Story, Szenen, Dialogzeilen), JSON-Lesen und -Prüfen, Character-Presets, Zeitplan, Themen-Ähnlichkeit (Trigramme) |
 | `animation` | Figuren aus Einzelteilen (Rigs), Keyframes und Easing, Bewegungen, Emotionen, Hintergründe, Kamera |
 | `audio` | Piper-Sprachausgabe, WAV-Verarbeitung, Lautstärkeverlauf für Lippenbewegung, Aufruf von FFmpeg/FFprobe |
 | `render` | Bilder per Pipe an FFmpeg, Untertitel (SRT + eingebrannt), Pipeline Story → MP4, QA-Prüfung |
 | `ai` | `TextProvider` mit Anthropic-Implementierung (offizielles Java-SDK), Story-Erzeugung mit Prüfung und Längensteuerung, Preistabelle und Kosten, Schlüsselablage (Windows Credential Manager) |
-| `app-cli` | Kommandozeilen-Programm `acf` (`generieren`, `schluessel`) |
+| `persistence` | SQLite-Datenbank mit Flyway-Migrationen, Repositories für Projekte, Läufe, Stories, Videos und API-Aufrufe, Dublettenprüfung |
+| `app-cli` | Kommandozeilen-Programm `acf` (`generieren`, `schluessel`, `videos`, `laeufe`) |
 
 Festgelegte Technik und Arbeitsregeln: [CLAUDE.md](CLAUDE.md) · Produktvision: [docs/VISION.md](docs/VISION.md) ·
 Meilensteine: [docs/MEILENSTEINE.md](docs/MEILENSTEINE.md) · Quellen der Integrationen:

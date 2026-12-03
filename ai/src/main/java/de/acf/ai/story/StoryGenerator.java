@@ -59,8 +59,12 @@ public final class StoryGenerator {
         void info(String message);
     }
 
-    /** Eine Anfrage: freies Thema, Genre und Ziellänge. */
-    public record Request(String topic, String genre, LengthTarget target) {
+    /**
+     * Eine Anfrage: freies Thema, Genre und Ziellänge.
+     *
+     * @param avoidTopics bereits umgesetzte Themen, die nicht wiederholt werden sollen (neueste zuerst)
+     */
+    public record Request(String topic, String genre, LengthTarget target, List<String> avoidTopics) {
 
         public Request {
             if (topic == null || topic.isBlank()) {
@@ -70,6 +74,11 @@ public final class StoryGenerator {
                 throw new IllegalArgumentException("Das Thema ist zu lang (höchstens 500 Zeichen).");
             }
             genre = genre == null || genre.isBlank() ? "comedy" : genre;
+            avoidTopics = avoidTopics == null ? List.of() : List.copyOf(avoidTopics);
+        }
+
+        public Request(String topic, String genre, LengthTarget target) {
+            this(topic, genre, target, List.of());
         }
     }
 
@@ -108,13 +117,13 @@ public final class StoryGenerator {
         LengthTarget target = request.target();
         listener.step("Story-Entwurf mit " + provider.name());
         Story story = requestValidStory("Story-Entwurf",
-                StoryPrompts.draft(request.topic(), request.genre(), target), listener, token);
+                StoryPrompts.draft(request.topic(), request.genre(), target, request.avoidTopics()), listener, token);
         listener.info(describe(story));
 
         List<Version> versions = new ArrayList<>();
         listener.step("Länge messen (Sprachausgabe)");
         double measured = meter.measure(story, token);
-        versions.add(new Version(0, measured, StoryPrompts.wordCount(story)));
+        versions.add(new Version(0, measured, story.wordCount()));
         listener.info(String.format(Locale.ROOT, "Gemessene Länge: %.1f s, Ziel %s.", measured, target.describe()));
 
         for (int round = 1; round <= MAX_LENGTH_ROUNDS && !target.accepts(measured); round++) {
@@ -125,7 +134,7 @@ public final class StoryGenerator {
             listener.info(describe(story));
             listener.step("Länge messen (Sprachausgabe)");
             measured = meter.measure(story, token);
-            versions.add(new Version(round, measured, StoryPrompts.wordCount(story)));
+            versions.add(new Version(round, measured, story.wordCount()));
             listener.info(String.format(Locale.ROOT, "Gemessene Länge: %.1f s, Ziel %s.", measured,
                     target.describe()));
         }
@@ -247,7 +256,7 @@ public final class StoryGenerator {
 
     private static String describe(Story story) {
         return "Story \"" + story.title() + "\": " + story.scenes().size() + " Szenen, " + story.lineCount()
-                + " Dialogzeilen, " + StoryPrompts.wordCount(story) + " Wörter.";
+                + " Dialogzeilen, " + story.wordCount() + " Wörter.";
     }
 
     StoryCatalog catalog() {

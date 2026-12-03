@@ -57,14 +57,23 @@ final class StoryPrompts {
                 options(catalog.props()));
     }
 
-    static String draft(String topic, String genre, LengthTarget target) {
-        return """
+    static String draft(String topic, String genre, LengthTarget target, List<String> avoidTopics) {
+        String prompt = """
                 Schreibe eine neue Geschichte.
                 Thema: %s
                 Genre: %s
                 Ziellänge des fertigen Videos: %d Sekunden. Das entspricht erfahrungsgemäß etwa %d \
                 gesprochenen Wörtern insgesamt (die echte Länge wird nach der Sprachausgabe gemessen).
                 """.formatted(topic.strip(), genre.strip(), target.seconds(), target.initialWords());
+        if (avoidTopics.isEmpty()) {
+            return prompt;
+        }
+        return prompt + """
+
+                NICHT WIEDERHOLEN: Zu diesen Themen gibt es schon Videos. Erfinde eine eigene Handlung, \
+                Pointe und einen anderen Einstieg; wiederhole keine dieser Geschichten, auch nicht sinngemäß:
+                %s
+                """.formatted(avoidTopics.stream().map(t -> "- " + t.strip()).collect(Collectors.joining("\n")));
     }
 
     static String fix(List<String> errors) {
@@ -76,7 +85,7 @@ final class StoryPrompts {
     }
 
     static String revise(Story story, String storyJson, double measured, LengthTarget target) {
-        int words = wordCount(story);
+        int words = story.wordCount();
         double wordsPerSecond = words / measured;
         int delta = (int) Math.round((target.seconds() - measured) * wordsPerSecond);
         String direction = delta > 0
@@ -92,12 +101,6 @@ final class StoryPrompts {
 
                 %s
                 """, measured, target.describe(), words, direction, storyJson);
-    }
-
-    /** Anzahl gesprochener Wörter (nur Dialogtexte). */
-    static int wordCount(Story story) {
-        return story.scenes().stream().flatMap(s -> s.lines().stream())
-                .mapToInt(l -> l.text().isBlank() ? 0 : l.text().strip().split("\\s+").length).sum();
     }
 
     private static String beats() {

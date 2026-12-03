@@ -91,3 +91,16 @@ Begründung der Bibliothekswahl:
   Linux-Secret-Service. Nachteile: letzte Version von 2023 und zusätzliche Abhängigkeiten für die
   anderen Systeme (dbus-java, jkeychain), die unter Windows nicht benutzt werden.
 - Microsofts „credential-secure-storage-for-java“ ist nicht mehr gepflegt.
+
+## SQLite und Flyway (Verlaufsdatenbank, Meilenstein 3)
+
+Lokale Bibliotheken, keine Netzverbindung. **Teststand: unter Linux getestet, unter Windows ungetestet.**
+
+| Punkt | Wert |
+|---|---|
+| SQLite-Treiber | sqlite-jdbc **3.54.1.0** (`org.xerial:sqlite-jdbc`, Apache-2.0), <https://github.com/xerial/sqlite-jdbc> – enthält die nativen SQLite-Bibliotheken u. a. für Windows x64 |
+| Verbindung | `SQLiteConfig.enforceForeignKeys(true)`, `setBusyTimeout(10000)`, `SQLiteDataSource` mit `jdbc:sqlite:<datei>` – Code: `persistence/.../Database.java` |
+| Migrationen | Flyway **13.13.0** (`org.flywaydb:flyway-core`, Apache-2.0), <https://documentation.red-gate.com/flyway>; die SQLite-Unterstützung steckt in `flyway-core` (kein Zusatzmodul nötig). Aufruf `Flyway.configure().dataSource(ds).locations("classpath:db/migration").load().migrate()` |
+| Skripte | `persistence/src/main/resources/db/migration/V<n>__<name>.sql`; bestehende Skripte werden nie geändert, Änderungen kommen als neue Version |
+| Zeitstempel | ISO-8601 in UTC als Text, Dauern in Millisekunden |
+

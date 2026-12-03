@@ -59,6 +59,17 @@ final class TestConsole {
     final Deque<String> lines = new ArrayDeque<>();
     final Deque<String> hidden = new ArrayDeque<>();
     boolean interactive = true;
+    /** Jeder Test bekommt eine eigene, leere Verlaufsdatenbank. */
+    final Path database;
+
+    TestConsole() {
+        try {
+            database = Files.createTempDirectory("acf-test-db").resolve("acf.db");
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        environment.put(DatabaseOptions.ENV, database.toString());
+    }
 
     int run(String... args) {
         PrintStream console = new PrintStream(buffer, true, StandardCharsets.UTF_8);

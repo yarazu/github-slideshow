@@ -5,7 +5,7 @@ plugins {
 
 allprojects {
     group = "de.acf"
-    version = "0.1.0-m1"
+    version = "0.3.0-m3"
 }
 
 subprojects {

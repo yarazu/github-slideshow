@@ -50,6 +50,8 @@ Wer eine dieser Entscheidungen ändern will, schlägt das vor und wartet auf Zus
   (ohne Schlüssel: Fallback auf die Beispielgeschichte)
 - Schlüssel verwalten (verdeckte Eingabe, daher ohne Gradle starten): `./gradlew :app-cli:installDist`,
   dann `app-cli/build/install/acf/bin/acf schluessel setzen|pruefen|loeschen` (Windows: `acf.bat`)
+- Verlauf (Datenbank `daten/acf.db`, sonst `--datenbank`/`ACF_DB`): `./gradlew :app-cli:run --args="laeufe liste"`,
+  `--args="laeufe zeigen 1"`, `--args="videos liste"`, `--args="videos loeschen 1"` (Rückfrage; `--ja` ohne)
 - Hilfe zur Kommandozeile: `./gradlew :app-cli:run --args="--help"`
 
 Halte diesen Abschnitt aktuell, wenn sich Befehle ändern.
