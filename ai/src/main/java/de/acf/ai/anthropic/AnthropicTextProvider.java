@@ -196,7 +196,8 @@ public final class AnthropicTextProvider implements TextProvider, AutoCloseable 
             String code = service.errorCode().orElse("");
             return switch (status) {
                 case 401 -> new AiException(Kind.AUTHENTICATION, "Der Anthropic-Schlüssel wurde abgelehnt (HTTP 401). "
-                        + "Bitte Schlüssel prüfen oder neu setzen: acf schluessel setzen." + detail, cause);
+                        + "Bitte Schlüssel prüfen oder neu setzen (Desktop-App: Integrationen; Kommandozeile: "
+                        + "acf schluessel setzen)." + detail, cause);
                 case 402 -> new AiException(Kind.BILLING, "Abrechnungsproblem beim Anthropic-Konto (HTTP 402), z. B. "
                         + "kein Guthaben. Siehe https://platform.claude.com/settings/billing." + detail, cause);
                 case 403 -> new AiException(Kind.PERMISSION, "Der Schlüssel hat keine Berechtigung für diese Anfrage "

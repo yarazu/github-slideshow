@@ -7,6 +7,8 @@
 #   - Piper (Offline-Sprachausgabe) nach ./tools/piper
 #   - deutsche Piper-Stimmen nach ./tools/voices
 #       thorsten (männlich, Lizenz CC0) und kerstin (weiblich, Lizenz CC0)
+#   - ALSA-Null-Gerät (~/.asoundrc), damit der Videoplayer der Desktop-App ohne
+#     Soundkarte startet
 #
 # Quellen:
 #   Piper-Programm: https://github.com/rhasspy/piper/releases/tag/2023.11.14-2
@@ -101,7 +103,16 @@ for entry in "${VOICES[@]}"; do
   echo "    $TOOLS/voices/de-$name.onnx"
 done
 
-# --- 4. Funktionstest --------------------------------------------------------
+# --- 4. Audiogerät für JavaFX-Medienwiedergabe --------------------------------
+# Die Cloud-Umgebung hat keine Soundkarte. Damit der Videoplayer der Desktop-App
+# (JavaFX Media) hier testbar ist, wird ALSA auf ein Null-Gerät umgeleitet (Ton
+# wird verworfen). Eine vorhandene ~/.asoundrc bleibt unverändert.
+if [[ ! -e "$HOME/.asoundrc" ]]; then
+  printf 'pcm.!default { type null }\n' > "$HOME/.asoundrc"
+  echo "    ~/.asoundrc: ALSA-Null-Gerät eingerichtet"
+fi
+
+# --- 5. Funktionstest --------------------------------------------------------
 log "Funktionstest Piper"
 TEST_WAV="$(mktemp --suffix=.wav)"
 echo "Hallo, ich bin Max." | "$TOOLS/piper/piper" --quiet \
@@ -114,3 +125,4 @@ rm -rf "$DOWNLOADS"
 log "Fertig. Nächste Schritte:"
 echo "    ./gradlew build"
 echo "    ./gradlew :app-cli:run --args=\"samples/story-zukunft.json out/\""
+echo "    ./gradlew :app-desktop:screenshots   (Screenshots der Desktop-App, headless)"

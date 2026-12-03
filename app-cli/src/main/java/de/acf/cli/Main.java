@@ -4,15 +4,14 @@ import de.acf.ai.key.WindowsCredentialStore;
 import de.acf.audio.ToolPaths;
 import de.acf.core.AcfException;
 import de.acf.core.json.JsonFormatException;
-import de.acf.core.story.Story;
 import de.acf.core.story.StoryValidationException;
 import de.acf.core.task.CancellationToken;
 import de.acf.persistence.Database;
 import de.acf.persistence.PersistenceException;
 import de.acf.persistence.ProjectRepository;
-import de.acf.persistence.RunKind;
-import de.acf.persistence.StorySource;
+import de.acf.persistence.TopicCheck;
 import de.acf.render.VideoPipeline;
+import de.acf.render.workflow.VideoWorkflow;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
@@ -22,6 +21,7 @@ import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.concurrent.Callable;
 
 /**
@@ -117,9 +117,8 @@ public final class Main implements Callable<Integer> {
         console.println("AI Content Factory Pro – Video aus Story-Datei");
         console.println(VideoPipeline.OFFLINE_NOTE + " (Sprachausgabe offline mit Piper)");
         console.println();
-        Story parsed;
         try {
-            parsed = VideoPipeline.checkStory(story);
+            VideoPipeline.checkStory(story);
         } catch (StoryValidationException | JsonFormatException e) {
             console.println("FEHLER in der Story-Datei: " + e.getMessage());
             return INPUT_ERROR;
@@ -135,18 +134,14 @@ public final class Main implements Callable<Integer> {
         }
         Renderer.printTools(console, tools);
         try (Database db = databaseOptions.open(context)) {
-            RunRecorder recorder = RunRecorder.start(db, project, RunKind.FILE, null, null, null, story, output);
-            long storyId = recorder.saveStory(StorySource.FILE, null, parsed, null);
-            Renderer.Outcome outcome = Renderer.render(console, tools, story, output, settings,
-                    recorder.track(new ConsoleProgress(console)), token);
-            recorder.finish(outcome, storyId, settings.label(), console);
-            return outcome.code();
+            VideoWorkflow.Request request = new VideoWorkflow.Request(VideoWorkflow.Source.FILE, project, null, null,
+                    null, story, output, settings, TopicCheck.DEFAULT_THRESHOLD, false, 0);
+            VideoWorkflow.Result result = new VideoWorkflow(db, tools, Clock.systemUTC()).run(request, null,
+                    new ConsoleWorkflowListener(console), token);
+            return Renderer.report(console, result, db);
         } catch (PersistenceException e) {
             console.println("FEHLER in der Verlaufsdatenbank: " + e.getMessage());
             return RUNTIME_ERROR;
-        } catch (IllegalArgumentException e) {
-            console.println("FEHLER: " + e.getMessage());
-            return INPUT_ERROR;
         }
     }
 }

@@ -23,6 +23,7 @@ bin/
 # Videos zum Ansehen kommen nach demo/ (wird committet).
 /out/
 /out-*/
+/ausgabe/
 logs/
 /tools/
 # Lokale Datenbank (Läufe, Stories, Videos)

@@ -1,23 +1,15 @@
 package de.acf.cli;
 
 import de.acf.audio.ToolPaths;
-import de.acf.core.AcfException;
-import de.acf.core.json.JsonFormatException;
-import de.acf.core.story.StoryValidationException;
-import de.acf.core.task.CancellationToken;
-import de.acf.core.task.CancelledException;
+import de.acf.persistence.Database;
 import de.acf.render.VideoPipeline;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import de.acf.render.workflow.VideoWorkflow;
 
 import java.io.PrintStream;
-import java.nio.file.Path;
 import java.util.Locale;
 
-/** Rendert eine Story-Datei mit der Video-Pipeline und meldet das Ergebnis auf der Konsole. */
+/** Gibt Programme und das Ergebnis eines Laufs auf der Konsole aus. */
 final class Renderer {
-
-    private static final Logger LOG = LoggerFactory.getLogger(Renderer.class);
 
     private Renderer() {
     }
@@ -31,50 +23,52 @@ final class Renderer {
     }
 
     /**
-     * Ergebnis eines Rendervorgangs.
+     * Gibt das Ergebnis aus.
      *
-     * @param code   Rückgabewert für das Programm ({@link Main#OK}, {@link Main#QA_FAILED}, …)
-     * @param result das erzeugte Video, {@code null} wenn keines entstanden ist
-     * @param error  verständliche Fehlermeldung, {@code null} bei Erfolg
+     * @return Rückgabewert für das Programm ({@link Main#OK}, {@link Main#QA_FAILED}, …)
      */
-    record Outcome(int code, VideoPipeline.Result result, String error) {
-    }
-
-    static Outcome render(PrintStream console, ToolPaths tools, Path story, Path output,
-                          VideoPipeline.Settings settings, VideoPipeline.Listener listener, CancellationToken token) {
-        try {
-            VideoPipeline.Result result = new VideoPipeline(tools).run(story, output, settings, listener, token);
+    static int report(PrintStream console, VideoWorkflow.Result result, Database db) {
+        VideoPipeline.Result video = result.video();
+        if (video != null) {
             console.println();
-            console.println(result.qa().toText());
-            console.println("Ausgabe (" + settings.label() + "):");
-            console.println(String.format(Locale.ROOT, "  Video:       %s (%.2f s, %dx%d, %d fps)", result.video(),
-                    result.plannedDuration(), VideoPipeline.WIDTH, VideoPipeline.HEIGHT, VideoPipeline.FPS));
-            console.println("  Untertitel:  " + result.subtitles());
-            console.println("  QA-Bericht:  " + result.report());
-            console.println("  Standbilder: " + result.stills().get(0).getParent() + " (" + result.stills().size()
-                    + " Bilder + " + result.overview().getFileName() + ")");
+            console.println(video.qa().toText());
+            console.println("Ausgabe:");
+            console.println(String.format(Locale.ROOT, "  Video:       %s (%.2f s, %dx%d, %d fps)", video.video(),
+                    video.plannedDuration(), VideoPipeline.WIDTH, VideoPipeline.HEIGHT, VideoPipeline.FPS));
+            console.println("  Untertitel:  " + video.subtitles());
+            console.println("  QA-Bericht:  " + video.report());
+            console.println("  Standbilder: " + video.stills().get(0).getParent() + " (" + video.stills().size()
+                    + " Bilder + " + video.overview().getFileName() + ")");
+            if (result.ledger() != null && !result.ledger().entries().isEmpty()) {
+                console.println("  KI-Kosten:   " + video.video().resolveSibling("ki-kosten.json"));
+            }
             console.println();
             console.println("Hinweis: Technische Prüfungen ersetzen keine Sichtkontrolle – bitte Video ansehen.");
-            return result.qa().passed() ? new Outcome(Main.OK, result, null)
-                    : new Outcome(Main.QA_FAILED, result, "QA-Prüfung nicht bestanden (siehe " + result.report() + ")");
-        } catch (CancelledException e) {
+        } else if (result.outcome() == VideoWorkflow.Outcome.CANCELLED) {
             console.println();
             console.println("Abgebrochen.");
-            return new Outcome(Main.CANCELLED, null, "Abgebrochen");
-        } catch (StoryValidationException | JsonFormatException e) {
+        } else if (result.outcome() != VideoWorkflow.Outcome.DUPLICATE) {
             console.println();
-            console.println("FEHLER in der Story-Datei: " + e.getMessage());
-            return new Outcome(Main.INPUT_ERROR, null, "Story-Datei: " + e.getMessage());
-        } catch (AcfException e) {
-            console.println();
-            console.println("FEHLER: " + e.getMessage());
-            LOG.error("Erzeugung fehlgeschlagen", e);
-            return new Outcome(Main.RUNTIME_ERROR, null, e.getMessage());
-        } catch (RuntimeException e) {
-            console.println();
-            console.println("Unerwarteter Fehler: " + e + " (Details in logs/acf.log)");
-            LOG.error("Unerwarteter Fehler", e);
-            return new Outcome(Main.RUNTIME_ERROR, null, "Unerwarteter Fehler: " + e);
+            console.println("FEHLER: " + result.error());
         }
+        if (result.warning() != null) {
+            console.println("WARNUNG: " + result.warning());
+        }
+        if (result.runId() != null) {
+            console.println("Verlauf: gespeichert als Lauf " + result.runId() + " in " + db.file()
+                    + " (Details: acf laeufe zeigen " + result.runId() + ")");
+        }
+        return exitCode(result.outcome());
+    }
+
+    static int exitCode(VideoWorkflow.Outcome outcome) {
+        return switch (outcome) {
+            case SUCCEEDED -> Main.OK;
+            case QA_FAILED -> Main.QA_FAILED;
+            case DUPLICATE, INPUT_ERROR -> Main.INPUT_ERROR;
+            case AI_ERROR -> Main.AI_ERROR;
+            case FAILED -> Main.RUNTIME_ERROR;
+            case CANCELLED -> Main.CANCELLED;
+        };
     }
 }
