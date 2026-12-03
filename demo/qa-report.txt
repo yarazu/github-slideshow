@@ -1,0 +1,32 @@
+QA-Bericht – AI Content Factory Pro (Meilenstein 1)
+====================================================
+Lokaler Test ohne KI-Anbieter: Sprachausgabe mit Piper, keine Cloud-Dienste.
+
+Erstellt:   2026-12-03 09:17:35
+Story:      Max und die Zukunft (story-zukunft.json)
+Video:      video.mp4
+Stimmen:    Max = de-thorsten-low.onnx, NOVA = de-kerstin-low.onnx
+FFmpeg:     ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers
+Rechenzeit: 87 s
+
+[OK]     Datei vorhanden                    video.mp4 (17.4 MB)
+[OK]     Mit ffprobe lesbar                 Format: mov,mp4,m4a,3gp,3g2,mj2
+[OK]     Mindestlänge                       101.63 s gemessen (mindestens 60 s)
+[OK]     Länge passt zum Zeitplan           101.63 s gemessen, 101.63 s geplant
+[OK]     Auflösung                          1080x1920 (erwartet 1080x1920)
+[OK]     Bildrate                           30.000 fps (erwartet 30)
+[OK]     Videocodec                         h264, yuv420p (erwartet h264, yuv420p)
+[OK]     Audiospur                          aac, 48000 Hz, 2 Kanäle (erwartet aac, 48000 Hz)
+[OK]     Keine Schwarzbilder (blackdetect)  keine schwarzen Abschnitte gemeldet
+[OK]     Ton hörbar (volumedetect)          mittlere Lautstärke -27.2 dB, Spitze -5.2 dB
+[OK]     Fehlerfrei dekodierbar             keine Dekodierfehler
+[OK]     Untertiteldatei (SRT)              39 Einträge (erwartet 39), Zeiten aufsteigend und innerhalb des Videos
+[OK]     Bewegung im Bild                   stärkste Blockänderung nach 0,5 s (Schwelle 4.0): 20.3 s: 70.9; 40.7 s: 71.8; 61.0 s: 56.8; 81.3 s: 182.0
+
+Ergebnis: alle Prüfungen bestanden.
+
+Standbilder (bitte ansehen – technische Prüfungen ersetzen keine Sichtkontrolle):
+   20.3 s  frames/standbild-1.png
+   40.7 s  frames/standbild-2.png
+   61.0 s  frames/standbild-3.png
+   81.3 s  frames/standbild-4.png

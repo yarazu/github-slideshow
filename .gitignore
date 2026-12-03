@@ -1,4 +1,43 @@
+# --- Alte Jekyll-Vorlage ---
 _site/
 .sass-cache/
 .jekyll-metadata
 .bundle
+
+# --- Gradle / Java ---
+.gradle/
+build/
+*.class
+hs_err_pid*.log
+
+# --- IDEs ---
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+
+# --- Erzeugte Dateien und lokale Programme ---
+# Videos zum Ansehen kommen nach demo/ (wird committet).
+/out/
+/out-*/
+logs/
+/tools/
+
+# --- Geheimnisse: niemals committen ---
+# API-Schlüssel gehören in den Konfigurationsdialog bzw. den Windows Credential Manager.
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.p12
+secrets/
+local.properties
+
+# --- Betriebssystem ---
+.DS_Store
+Thumbs.db
+desktop.ini
