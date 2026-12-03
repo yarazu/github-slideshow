@@ -46,6 +46,10 @@ Wer eine dieser Entscheidungen ändern will, schlägt das vor und wartet auf Zus
 - Build + Tests: `./gradlew build` (Windows: `gradlew.bat build`)
 - Beispielvideo: `./gradlew :app-cli:run --args="samples/story-zukunft.json out/"`
 - Desktop-App: `gradlew.bat :app-desktop:run` (nur unter Windows; Modul folgt mit Meilenstein 4)
+- Video aus Thema mit Claude: `./gradlew :app-cli:run --args="generieren --thema 'Ein Roboter lernt Kochen' --laenge 90 out/"`
+  (ohne Schlüssel: Fallback auf die Beispielgeschichte)
+- Schlüssel verwalten (verdeckte Eingabe, daher ohne Gradle starten): `./gradlew :app-cli:installDist`,
+  dann `app-cli/build/install/acf/bin/acf schluessel setzen|pruefen|loeschen` (Windows: `acf.bat`)
 - Hilfe zur Kommandozeile: `./gradlew :app-cli:run --args="--help"`
 
 Halte diesen Abschnitt aktuell, wenn sich Befehle ändern.

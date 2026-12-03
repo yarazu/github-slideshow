@@ -1,0 +1,16 @@
+{
+  "currency": "USD",
+  "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "retrieved": "2026-12-03",
+  "comment": "Standardpreise der Claude API (Erstanbieter, global, ohne Batch/Fast Mode/Datenresidenz) je Million Tokens. cacheWritePerMTok = 5-Minuten-Cache. Bei Preisänderungen diese Datei anpassen; der Code enthält keine Preise.",
+  "providers": {
+    "anthropic": {
+      "claude-opus-5-5": { "inputPerMTok": 4.00, "outputPerMTok": 20.00, "cacheWritePerMTok": 5.00, "cacheReadPerMTok": 0.20 },
+      "claude-opus-5": { "inputPerMTok": 5.00, "outputPerMTok": 25.00, "cacheWritePerMTok": 6.25, "cacheReadPerMTok": 0.50 },
+      "claude-sonnet-5-5": { "inputPerMTok": 2.00, "outputPerMTok": 10.00, "cacheWritePerMTok": 2.50, "cacheReadPerMTok": 0.10 },
+      "claude-sonnet-5": { "inputPerMTok": 2.00, "outputPerMTok": 10.00, "cacheWritePerMTok": 2.50, "cacheReadPerMTok": 0.20 },
+      "claude-haiku-5-5": { "inputPerMTok": 0.10, "outputPerMTok": 0.50, "cacheWritePerMTok": 0.125, "cacheReadPerMTok": 0.01, "note": "Preise für Prompts bis 100.000 Tokens; darüber 0.50/2.50/0.625/0.05" },
+      "claude-fable-5-2": { "inputPerMTok": 8.00, "outputPerMTok": 40.00, "cacheWritePerMTok": 10.00, "cacheReadPerMTok": 0.20 }
+    }
+  }
+}

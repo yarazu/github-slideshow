@@ -19,6 +19,9 @@ public final class CharacterPresets {
     private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9_-]{0,63}");
     private static final Pattern HEX_COLOR = Pattern.compile("#[0-9a-fA-F]{6}");
 
+    /** Kennungen aller mitgelieferten Presets (Dateien unter {@code characters/}). */
+    public static final List<String> BUILT_IN = List.of("max", "nova");
+
     private CharacterPresets() {
     }
 

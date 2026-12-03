@@ -112,6 +112,9 @@ public final class VideoPipeline {
         void info(String message);
     }
 
+    /** Hinweis für Bericht und Metadaten bei Videos ohne KI-Anbieter. */
+    public static final String OFFLINE_DETAIL = "Sprachausgabe mit Piper, keine Cloud-Dienste.";
+
     /**
      * Einstellungen eines Durchlaufs.
      *
@@ -119,12 +122,18 @@ public final class VideoPipeline {
      * @param crf     x264-Qualität
      * @param preset  x264-Voreinstellung
      * @param seed    Startwert für reproduzierbare Details (Blinzeln, Atemphase)
+     * @param label   Herkunftshinweis im Bild und in den Metadaten (Standard {@link #OFFLINE_NOTE})
+     * @param detail  ausführlicher Herkunftshinweis für den QA-Bericht
      */
-    public record Settings(int threads, int crf, String preset, long seed) {
+    public record Settings(int threads, int crf, String preset, long seed, String label, String detail) {
 
         public static Settings defaults() {
             return new Settings(Math.max(1, Runtime.getRuntime().availableProcessors() - 1),
-                    EncoderSettings.DEFAULT_CRF, EncoderSettings.DEFAULT_PRESET, 1);
+                    EncoderSettings.DEFAULT_CRF, EncoderSettings.DEFAULT_PRESET, 1, OFFLINE_NOTE, OFFLINE_DETAIL);
+        }
+
+        public Settings withLabel(String newLabel, String newDetail) {
+            return new Settings(threads, crf, preset, seed, newLabel, newDetail);
         }
     }
 
@@ -200,13 +209,13 @@ public final class VideoPipeline {
 
         Path video = outDir.resolve("video.mp4");
         EncoderSettings encoderSettings = new EncoderSettings(WIDTH, HEIGHT, FPS, settings.crf(), settings.preset(),
-                story.title(), OFFLINE_NOTE);
+                story.title(), settings.label());
         listener.progress(Step.FRAMES, 0, frames);
         new FfmpegVideoEncoder(tools.ffmpeg()).encode(encoderSettings, voiceTrack, video, frames, (index, g) -> {
             double t = index / (double) FPS;
             stage.render(g, t);
             subtitleRenderer.draw(g, t);
-            OfflineLabel.draw(g);
+            OfflineLabel.draw(g, settings.label());
         }, settings.threads(), done -> listener.progress(Step.FRAMES, done, frames), token);
 
         listener.progress(Step.QA, 0, 1);
@@ -227,7 +236,7 @@ public final class VideoPipeline {
                 videoDuration, subtitles.cues().size()), stillTimes, stills, work, token);
         Path reportFile = outDir.resolve("qa-report.txt");
         writeReport(reportFile, story, storyFile, video, report, cast, stillTimes, stills,
-                (System.nanoTime() - started) / 1e9, token);
+                (System.nanoTime() - started) / 1e9, settings, token);
         listener.progress(Step.QA, 1, 1);
         LOG.info("Video fertig: {} ({} Bilder, QA {})", video, frames, report.passed() ? "bestanden" : "fehlgeschlagen");
         return new Result(video, srt, reportFile, List.copyOf(stills), overview, videoDuration, frames, report);
@@ -247,6 +256,18 @@ public final class VideoPipeline {
      */
     public static Story checkStory(Path storyFile) {
         Story story = StoryJson.read(storyFile);
+        List<String> errors = renderErrors(story);
+        if (!errors.isEmpty()) {
+            throw new StoryValidationException(errors);
+        }
+        return story;
+    }
+
+    /**
+     * Prüft, ob eine (bereits formal gültige) Story darstellbar ist: Hintergründe, Elemente
+     * und Character-Presets müssen existieren.
+     */
+    public static List<String> renderErrors(Story story) {
         List<String> errors = new ArrayList<>(Stage.check(story));
         for (CastMember member : story.characters()) {
             try {
@@ -255,10 +276,26 @@ public final class VideoPipeline {
                 errors.add("Figur '" + member.id() + "': " + e.getMessage());
             }
         }
+        return errors;
+    }
+
+    /**
+     * Misst die Länge, die das Video einer Story haben wird: Sprachausgabe aller Zeilen
+     * (mit Zwischenspeicher in {@code outDir/work/tts}), Messung mit FFprobe, Zeitplan mit Pausen.
+     * Ein anschließender {@link #run} im selben Ordner verwendet die Aufnahmen wieder.
+     *
+     * @return Länge in Sekunden laut Zeitplan
+     */
+    public double measureSpeech(Story story, Path outDir, Listener listener, CancellationToken token) {
+        List<String> errors = renderErrors(story);
         if (!errors.isEmpty()) {
             throw new StoryValidationException(errors);
         }
-        return story;
+        Path work = outDir.resolve("work");
+        createDirectories(outDir, work, work.resolve("tts"), work.resolve("audio"));
+        Cast cast = prepareCast(story, new PiperVoiceCatalog(tools.voices(), work));
+        Speech speech = synthesize(story, cast, work, listener, token);
+        return TimelineBuilder.build(story, speech.durations).duration();
     }
 
     private Cast prepareCast(Story story, PiperVoiceCatalog catalog) {
@@ -373,11 +410,12 @@ public final class VideoPipeline {
     }
 
     private void writeReport(Path file, Story story, Path storyFile, Path video, QaReport report, Cast cast,
-                             List<Double> stillTimes, List<Path> stills, double seconds, CancellationToken token) {
+                             List<Double> stillTimes, List<Path> stills, double seconds, Settings settings,
+                             CancellationToken token) {
         StringBuilder out = new StringBuilder();
-        out.append("QA-Bericht – AI Content Factory Pro (Meilenstein 1)\n");
-        out.append("====================================================\n");
-        out.append(OFFLINE_NOTE).append(": Sprachausgabe mit Piper, keine Cloud-Dienste.\n\n");
+        out.append("QA-Bericht – AI Content Factory Pro\n");
+        out.append("===================================\n");
+        out.append(settings.label()).append(": ").append(settings.detail()).append("\n\n");
         out.append("Erstellt:   ").append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")))
                 .append('\n');
         out.append("Story:      ").append(story.title()).append(" (").append(storyFile.getFileName()).append(")\n");

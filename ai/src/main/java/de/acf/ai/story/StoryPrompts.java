@@ -1,0 +1,125 @@
+package de.acf.ai.story;
+
+import de.acf.core.story.Story;
+import de.acf.core.story.StoryBeat;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+
+/**
+ * Texte der Anfragen an das Sprachmodell. Erzwingt die 8-teilige Struktur aus
+ * docs/VISION.md (Hook bis Abschluss) und das Story-JSON-Format.
+ */
+final class StoryPrompts {
+
+    private StoryPrompts() {
+    }
+
+    static String system(StoryCatalog catalog) {
+        return """
+                Du bist Drehbuchautor für kurze, animierte 2D-Cartoon-Videos im Hochformat (9:16) für \
+                Social Media. Du schreibst deutsche Dialoge, die eine Sprachausgabe vorliest; jede \
+                Dialogzeile erscheint auch als Untertitel.
+
+                Antworte ausschließlich mit einem JSON-Objekt im vorgegebenen Schema (schemaVersion 1), \
+                ohne Erklärungen davor oder danach.
+
+                STRUKTUR (Pflicht): Die Geschichte folgt genau diesen 8 Abschnitten in dieser Reihenfolge, \
+                jeder Abschnitt kommt mindestens einmal als "beat" einer Szene vor:
+                %s
+                Die erste Szene ist "hook" (ein starker erster Satz direkt in die Kamera), die letzte \
+                "abschluss". Eine Szene gehört zu genau einem Abschnitt; ein Abschnitt darf mehrere \
+                Szenen haben. Insgesamt 8 bis 10 Szenen.
+
+                FIGUREN (nur diese Presets gibt es; "preset" muss eines davon sein):
+                %s
+                Verwende als "id" der Figur die Preset-Kennung. Höchstens zwei Figuren pro Szene.
+
+                HINTERGRÜNDE ("background"):
+                %s
+
+                ELEMENTE ("props", optional):
+                %s
+
+                REGELN:
+                - Jede Szene platziert in "characters" alle Figuren, die darin sprechen; Positionen \
+                zwischen 0.2 und 0.8, zwei Figuren mindestens 0.3 auseinander.
+                - "emotion": neutral, happy oder surprised. "action": talk (Standard), gesture, shrug, \
+                cheer oder walk. Bei "walk" ist "to" (Zielposition 0..1) Pflicht, sonst kein "to".
+                - "entrance" optional: none, from-left, from-right oder fall (Sturz von oben mit Landung).
+                - "camera": static, push-in, pull-out, pan-left oder pan-right.
+                - Dialogzeilen kurz und sprechbar: höchstens 160 Zeichen, keine Regieanweisungen, keine \
+                Emojis, keine Lautschrift, Zahlen möglichst als Wort.
+                - Pausen ("pauseBefore", "pauseAfter") nur sparsam, jeweils höchstens 2 Sekunden.
+                - Familienfreundlich, keine realen Personen, keine Marken.
+                """.formatted(beats(), options(catalog.characters()), options(catalog.backgrounds()),
+                options(catalog.props()));
+    }
+
+    static String draft(String topic, String genre, LengthTarget target) {
+        return """
+                Schreibe eine neue Geschichte.
+                Thema: %s
+                Genre: %s
+                Ziellänge des fertigen Videos: %d Sekunden. Das entspricht erfahrungsgemäß etwa %d \
+                gesprochenen Wörtern insgesamt (die echte Länge wird nach der Sprachausgabe gemessen).
+                """.formatted(topic.strip(), genre.strip(), target.seconds(), target.initialWords());
+    }
+
+    static String fix(List<String> errors) {
+        return """
+                Deine Antwort ist so nicht verwendbar. Gefundene Fehler:
+                %s
+                Gib die vollständige, korrigierte Story als JSON zurück.
+                """.formatted(errors.stream().map(e -> "- " + e).collect(Collectors.joining("\n")));
+    }
+
+    static String revise(Story story, String storyJson, double measured, LengthTarget target) {
+        int words = wordCount(story);
+        double wordsPerSecond = words / measured;
+        int delta = (int) Math.round((target.seconds() - measured) * wordsPerSecond);
+        String direction = delta > 0
+                ? "Erweitere die Geschichte um etwa %d gesprochene Wörter (z. B. zusätzliche Dialogzeilen im "
+                        .formatted(delta) + "Spannungsaufbau oder eine weitere Szene), ohne die Struktur zu ändern."
+                : "Kürze die Geschichte um etwa %d gesprochene Wörter (Zeilen straffen oder streichen), "
+                        .formatted(-delta) + "ohne einen der 8 Abschnitte zu entfernen.";
+        return String.format(Locale.ROOT, """
+                Hier ist eine Story im JSON-Format. Nach der Sprachausgabe ist das Video %.1f Sekunden lang \
+                (gemessen). Ziel: %s. Die Story hat %d gesprochene Wörter.
+                %s
+                Gib die vollständige überarbeitete Story als JSON zurück; Thema, Figuren und Ton bleiben gleich.
+
+                %s
+                """, measured, target.describe(), words, direction, storyJson);
+    }
+
+    /** Anzahl gesprochener Wörter (nur Dialogtexte). */
+    static int wordCount(Story story) {
+        return story.scenes().stream().flatMap(s -> s.lines().stream())
+                .mapToInt(l -> l.text().isBlank() ? 0 : l.text().strip().split("\\s+").length).sum();
+    }
+
+    private static String beats() {
+        String[] meaning = {
+                "Hook – ein überraschender Einstieg, der sofort neugierig macht",
+                "Einführung – Hauptfigur und Alltag",
+                "Ausgangssituation – was ist normal, was wird gleich anders",
+                "Konflikt – das Problem tritt auf",
+                "Spannungsaufbau – es wird schwieriger oder lustiger",
+                "Höhepunkt – der entscheidende Moment",
+                "Auflösung – das Problem wird gelöst",
+                "Abschluss – Pointe oder Schlusssatz"};
+        StringBuilder out = new StringBuilder();
+        List<String> ids = StorySchema.values(StoryBeat.values());
+        for (int i = 0; i < ids.size(); i++) {
+            out.append(i + 1).append(". \"").append(ids.get(i)).append("\": ").append(meaning[i]).append('\n');
+        }
+        return out.toString().stripTrailing();
+    }
+
+    private static String options(List<StoryCatalog.Option> options) {
+        return options.stream().map(o -> "- \"" + o.id() + "\": " + o.description())
+                .collect(Collectors.joining("\n"));
+    }
+}

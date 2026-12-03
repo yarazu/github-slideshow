@@ -13,6 +13,19 @@ public final class Backgrounds {
     private Backgrounds() {
     }
 
+    /** Kurzbeschreibung für Anzeigen und den Story-Prompt. */
+    public static String describe(String id) {
+        return switch (id) {
+            case LivingRoom.ID -> "gemütliches Wohnzimmer am Abend: Fenster mit Sonnenuntergang, Sofa, Fernseher, "
+                    + "Stehlampe, Wanduhr";
+            case FutureCity.ID -> "Stadt im Jahr 2526 am Abend: Neon-Hochhäuser, Schwebebahn, fliegende Autos, "
+                    + "Holo-Werbung, Planet am Himmel";
+            case TimeOffice.ID -> "Wartesaal einer Zukunftsbehörde (Zeitamt): Infobildschirm mit Laufschrift, "
+                    + "rückwärts laufende Uhr, Wartestühle, Nummernautomat";
+            default -> throw new AcfException("Unbekannter Hintergrund '" + id + "'.");
+        };
+    }
+
     public static Background create(String id) {
         return switch (id) {
             case LivingRoom.ID -> new LivingRoom();

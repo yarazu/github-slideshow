@@ -1,7 +1,10 @@
 # Status
 
-Stand nach **Meilenstein 1 – Offline-Prototyp: Geschichte → MP4** (2026-12-03).
-Alle Videos sind ein **lokaler Test ohne KI-Anbieter** (Sprachausgabe offline mit Piper).
+Stand nach **Meilenstein 2 – Skripterzeugung mit Claude + sichere Schlüsselablage** (2026-12-03).
+
+**Die Anbindung an Claude ist ungetestet gegen die echte API** – in der Entwicklungsumgebung war
+kein Anthropic-Schlüssel hinterlegt. Getestet wurde gegen einen lokalen Mock-Server.
+Videos aus Meilenstein 1 und aus dem Fallback sind ein **lokaler Test ohne KI-Anbieter**.
 
 ## Funktioniert
 
@@ -40,7 +43,61 @@ Alle Videos sind ein **lokaler Test ohne KI-Anbieter** (Sprachausgabe offline mi
 - (M1, 2026-12-03) Lokal getestet mit echten Programmen (Linux-Cloud, offline): Piper 2023.11.14-2 mit
   den Stimmen thorsten-low und kerstin-low, FFmpeg/FFprobe 6.1.1.
 
+- (M2, 2026-12-03) Neues Modul `ai`: Interface `TextProvider`, Implementierung `AnthropicTextProvider` mit dem
+  offiziellen Java-SDK `com.anthropic:anthropic-java` 3.16.0 (Messages API, strukturierte Ausgabe mit JSON-Schema,
+  Aufwand `medium`, Modell `claude-opus-5-5`, wählbar). Quellen in `docs/INTEGRATIONEN.md`.
+- (M2, 2026-12-03) `acf generieren --thema … --genre … --laenge 60–180`: Story-Prompt erzwingt die 8-teilige
+  Struktur (Hook bis Abschluss) und das Story-JSON-Schema; die Antwort wird lokal geprüft (JSON, Story-Regeln,
+  Struktur, Darstellbarkeit); bei Fehlern genau eine erneute Anfrage mit Fehlerliste.
+- (M2, 2026-12-03) Längensteuerung: nach der Sprachausgabe echte Länge messen; außerhalb ±15 % (nie unter 60 s)
+  gezielt kürzen/erweitern lassen, höchstens 2 Runden, Wortzahl-Ziel aus der Messung berechnet.
+  Bereits gesprochene Zeilen werden beim Messen und Rendern wiederverwendet.
+- (M2, 2026-12-03) Token-Verbrauch je Aufruf erfasst und mit der konfigurierbaren Preistabelle
+  `config/preise.json` (Quelle und Abrufdatum in der Datei) in Kosten umgerechnet; Ausgabe auf der Konsole sowie
+  `ki-kosten.json`/`ki-kosten.txt` (ohne Prompt- oder Antwortinhalte), auch bei Fehlern und Abbruch.
+- (M2, 2026-12-03) Schlüsselverwaltung `acf schluessel setzen` (verdeckte Eingabe, alternativ `--stdin` per Pipe),
+  `pruefen` (maskierte Anzeige mit Quelle + Verbindungstest), `loeschen` (mit Rückfrage). Schlüssel werden
+  nur maskiert angezeigt (`sk-ant-…abcd`) und nie geloggt.
+- (M2, 2026-12-03) Verbindungstest über `GET /v1/models/{modell}` (kostenlos); Fehler verständlich nach Art:
+  Schlüssel abgelehnt, Abrechnung/Ausgabenlimit, Berechtigung, Modell unbekannt, Rate-Limit, überlastet,
+  Zeitüberschreitung, keine Verbindung, Ablehnung, abgeschnittene Antwort.
+- (M2, 2026-12-03) Ohne Schlüssel: `generieren` rendert die Beispielgeschichte mit deutlichem Hinweis, dass das
+  Thema nicht umgesetzt wurde, und erklärt, wo es den Schlüssel gibt.
+- (M2, 2026-12-03) Abbruch mit Strg+C bricht auch eine laufende Anfrage an Claude ab (asynchroner SDK-Aufruf).
+- (M2, 2026-12-03) Herkunftshinweis im Bild, in den Metadaten und im QA-Bericht: „Skript: KI (Claude) – Stimme:
+  Piper offline“ bzw. weiterhin „Lokaler Test ohne KI-Anbieter“.
+- (M2, 2026-12-03) Tests mit Mock-Server (`MockAnthropicServer`, JDK-HttpServer): Erfolg, Fehler (401, 404, 429,
+  500, 529), ungültiges JSON (einmal neu angefragt, zweiter Fehlschlag gemeldet), Regelverstöße, fehlende
+  Abschnitte, abgeschnittene Antwort, Ablehnung, Zeitüberschreitung, keine Verbindung, Abbruch, Längenkorrektur
+  (erweitern, kürzen, Höchstzahl Runden), Verbindungstest, Schlüsselbefehle. `./gradlew build` grün
+  (120 Tests, davon 40 neu in M2).
+- (M2, 2026-12-03) Ende-zu-Ende-Lauf von `acf generieren` gegen einen lokalen Mock-Server (keine echte KI;
+  der Mock lieferte eine gekürzte und dann die volle Beispielgeschichte): Entwurf 38,3 s gemessen →
+  1 Korrekturrunde → 100,1 s (Ziel 90 s, erlaubt 77–103 s) → Video 100,2 s, alle 13 QA-Prüfungen bestanden,
+  Standbilder angesehen. Dieses Video liegt **nicht** in `demo/`, weil die Story nicht von Claude stammt.
+
 ## Eingeschränkt
+
+- (M2, 2026-12-03) **Ungetestet gegen die echte Anthropic-API**: Story-Erzeugung, Längenkorrektur, Verbindungstest,
+  Fehlertexte und Token-Zählung sind nur gegen den Mock-Server geprüft. Ob Claude mit dem Prompt zuverlässig
+  gültige Geschichten in passender Länge liefert und ob die API das JSON-Schema ohne Beanstandung annimmt, ist offen.
+  Es gibt deshalb noch kein mit Claude erzeugtes Video in `demo/`.
+- (M2, 2026-12-03) **Windows-Anmeldeinformationsverwaltung: unter Windows ungetestet** (Bibliothek java-keyring 1.0.4
+  über JNA). Unter Linux ist die Ablage nicht verfügbar; dort wird nur `ANTHROPIC_API_KEY` gelesen.
+- (M2, 2026-12-03) Verdeckte Eingabe funktioniert nur im Terminal, nicht über `gradlew run` (dort keine Konsole);
+  das Programm erklärt das und verweist auf `installDist` bzw. `--stdin`.
+- (M2, 2026-12-03) Claude kann nur die vorhandenen Figuren (Max, NOVA), drei Hintergründe und das Portal verwenden;
+  Themen werden darauf zugeschnitten. Neue Figuren folgen in M5.
+- (M2, 2026-12-03) Schlüssel mit Geltungsbereich „ganze Organisation“ (Header `anthropic-workspace-id`) werden nicht
+  unterstützt; die Meldung der API wird angezeigt.
+- (M2, 2026-12-03) Keine server-seitigen Fallbacks bei Ablehnung (`refusal`), kein Streaming, kein Prompt-Caching
+  (Begründung in `docs/INTEGRATIONEN.md`).
+- (M2, 2026-12-03) Preise in `config/preise.json` müssen bei Preisänderungen von Hand angepasst werden
+  (Stand 2026-12-03); Modelle ohne Eintrag werden als „Preis unbekannt“ ausgewiesen. Haiku 5.5 nur mit der
+  Preisstufe bis 100.000 Tokens.
+- (M2, 2026-12-03) Ziellänge: Das Video ist nach höchstens 2 Korrekturrunden fertig, auch wenn die Länge dann noch
+  außerhalb der Toleranz liegt (Hinweis in der Ausgabe). Die Beispielgeschichte selbst enthält den Abschnitt
+  „Auflösung“ nicht als eigenen `beat`; sie dient nur als Fallback.
 
 - (M1, 2026-12-03) **Windows: unter Windows ungetestet** – `gradlew.bat`, `acf.bat`, Programmsuche mit `.exe`,
   Piper für Windows, Installationsanleitung im README, Abbruch mit Strg+C.
@@ -61,7 +118,7 @@ Alle Videos sind ein **lokaler Test ohne KI-Anbieter** (Sprachausgabe offline mi
 
 ## Fehlt noch
 
-- Skripterzeugung mit Claude und sichere Schlüsselablage (Windows Credential Manager) – M2
+- Echter Test von `acf generieren` mit einem Anthropic-Schlüssel und ein Claude-Demo-Video in `demo/` (sobald ein Schlüssel hinterlegt ist)
 - Datenbank (SQLite/Flyway), Projektverwaltung, Content Memory – M3
 - Desktop-Oberfläche (JavaFX) mit Video Generator – M4
 - Character Studio, weitere Figuren – M5; Ausbau der Animations-Engine – M6

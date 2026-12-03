@@ -1,7 +1,8 @@
 # Integrationen und Quellen
 
 Für jede externe Integration: verwendete Schnittstelle, offizielle Dokumentation und Teststand.
-In Meilenstein 1 gibt es **keine Cloud-Dienste und keine API-Schlüssel** – nur lokale Programme.
+Meilenstein 1: nur lokale Programme. Meilenstein 2: Anthropic Claude (Skripterzeugung) und die
+Windows-Anmeldeinformationsverwaltung (Schlüsselablage).
 
 ## FFmpeg / FFprobe (lokale Programme)
 
@@ -37,7 +38,56 @@ Unter Windows ungetestet.
 Teststand: lokal getestet (Linux, Stimmen thorsten-low und kerstin-low) – `PiperIntegrationTest`
 und vollständiger Videolauf. Windows-Version von Piper und Stimmen von Hugging Face: ungetestet.
 
-## Cloud-Dienste und API-Schlüssel
+## Anthropic Claude (Skripterzeugung, Meilenstein 2)
 
-Keine in Meilenstein 1. Die Anbindung von Claude (Skripterzeugung) und die sichere
-Schlüsselablage folgen in Meilenstein 2.
+**Teststand: ungetestet gegen die echte API.** In der Entwicklungsumgebung war kein Schlüssel
+hinterlegt; alle Tests laufen gegen einen lokalen Mock-Server (`ai/src/testFixtures/.../MockAnthropicServer.java`),
+der die dokumentierten Antwortformate nachbildet. Geprüft am 2026-12-03.
+
+| Punkt | Wert | Quelle |
+|---|---|---|
+| SDK | offizielles Java-SDK `com.anthropic:anthropic-java` **3.16.0** (Maven Central), Client `AnthropicOkHttpClient` | <https://platform.claude.com/docs/en/api/sdks/java>, <https://github.com/anthropics/anthropic-sdk-java> |
+| Client-Konfiguration | ausdrücklich `apiKey`, `baseUrl` (`https://api.anthropic.com`), `timeout` (Standard 600 s), `maxRetries` (Standard 2) – **kein** `fromEnv()`, damit fremde Umgebungsvariablen wie `ANTHROPIC_BASE_URL` nicht greifen | Java-SDK-Doku, Abschnitte „Configuration options“, „Retries“, „Timeouts“ |
+| Story-Erzeugung | Messages API `POST /v1/messages` (über `client.async().messages().create(...)`, damit Strg+C die Anfrage abbricht) | <https://platform.claude.com/docs/en/api/messages> |
+| Modell | Standard `claude-opus-5-5`, wählbar mit `--modell` | <https://platform.claude.com/docs/en/about-claude/models/overview> |
+| Denken/Aufwand | Claude Opus 5.5 denkt immer adaptiv; `thinking` wird nicht gesendet (explizit „disabled“ wäre ein Fehler 400). Gesteuert über `output_config.effort` (Standard `medium`, wählbar mit `--aufwand`) | Modellübersicht / Migrationshinweise der Doku |
+| Strukturierte Ausgabe | `output_config.format` = `{type: "json_schema", schema: …}`; Schema aus `ai/.../story/StorySchema.java`, nur unterstützte Schlüsselwörter (`type`, `properties`, `required`, `enum`, `items`, `additionalProperties: false`, `description`); Zahlenbereiche stehen nur in der Beschreibung und werden lokal geprüft | <https://platform.claude.com/docs/en/build-with-claude/structured-outputs> („JSON schema limitations“) |
+| Prüfung der Antwort | lokal: JSON-Format (`StoryJson`), Story-Regeln (`StoryValidator`), 8-teilige Struktur, Darstellbarkeit (`VideoPipeline.renderErrors`); bei Fehlern genau eine erneute Anfrage mit Fehlerliste | – |
+| `stop_reason` | `refusal` → verständliche Meldung; `max_tokens` → als ungültige Antwort behandelt (einmal neu anfragen); Tokens werden in beiden Fällen verbucht | <https://platform.claude.com/docs/en/api/messages> |
+| Verbindungstest | `GET /v1/models/{modell}` (`client.models().retrieve(...)`), verbraucht keine Tokens | <https://platform.claude.com/docs/en/api/models> |
+| Fehler | Zuordnung nach HTTP-Status: 401 Schlüssel, 402 Abrechnung, 403 Berechtigung, 404 Modell, 408/504 Zeitüberschreitung, 429 Rate-Limit bzw. `enforced_spend_limit_reached` (Ausgabenlimit), 529 überlastet, 5xx Serverfehler; Verbindungsfehler und Zeitüberschreitung getrennt | <https://platform.claude.com/docs/en/api/errors> |
+| Token-Verbrauch | `usage.input_tokens`, `output_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens` je Aufruf | Messages-API-Doku |
+| Preise | **nicht im Code**: `config/preise.json` (USD je Million Tokens, Stand 2026-12-03, z. B. Opus 5.5: 4 Eingabe / 20 Ausgabe) | <https://platform.claude.com/docs/en/about-claude/pricing> |
+| Schlüssel | erstellt unter <https://platform.claude.com/settings/keys>; Guthaben unter <https://platform.claude.com/settings/billing> (keine Gratisstufe) | <https://platform.claude.com/docs/en/manage-claude/api-keys> |
+
+Bewusst nicht umgesetzt:
+- **Server-seitige Fallbacks bei Ablehnung** (`fallbacks`, Beta-Header `server-side-fallback-2026-07-01`):
+  bräuchten den Beta-Endpunkt; bei Cartoon-Geschichten ist eine Ablehnung unwahrscheinlich. Eine
+  Ablehnung wird stattdessen als verständlicher Fehler gemeldet. Kann bei Bedarf nachgerüstet werden.
+- **Streaming**: Die Story ist kurz (Obergrenze 20.000 Ausgabe-Tokens); das Zeitlimit ist ausdrücklich
+  gesetzt. Fortschritt wird pro Schritt angezeigt.
+- **Prompt-Caching**: Die Anfragen sind klein und einmalig; kein spürbarer Nutzen.
+- **Schlüssel mit Organisations-Geltungsbereich** brauchen den Header `anthropic-workspace-id`; nicht
+  unterstützt – die API-Meldung wird angezeigt, README empfiehlt einen auf einen Arbeitsbereich beschränkten Schlüssel.
+
+## Windows-Anmeldeinformationsverwaltung (Schlüsselablage, Meilenstein 2)
+
+**Teststand: unter Windows ungetestet** (Entwicklung unter Linux). Unter Linux ist die Ablage
+bewusst nicht verfügbar; dort wird nur die Umgebungsvariable `ANTHROPIC_API_KEY` gelesen.
+
+| Punkt | Wert |
+|---|---|
+| Bibliothek | java-keyring **1.0.4** (`com.github.javakeyring:java-keyring`, BSD-3-Clause), <https://github.com/javakeyring/java-keyring> |
+| Aufruf | `Keyring.create(KeyringStorageType.WINDOWS_CREDENTIAL_STORE)`, `getPassword/setPassword/deletePassword("AI Content Factory Pro", "anthropic")` – Code: `ai/.../key/WindowsCredentialStore.java` |
+| Win32-Funktionen | `CredWriteA`, `CredReadA`, `CredDeleteA` (Typ `CRED_TYPE_GENERIC`, `CRED_PERSIST_LOCAL_MACHINE`, Inhalt UTF-16LE) über JNA – Doku: <https://learn.microsoft.com/windows/win32/api/wincred/nf-wincred-credwritea> |
+| Sichtbar unter | Systemsteuerung → Anmeldeinformationsverwaltung → Windows-Anmeldeinformationen → Generische Anmeldeinformationen |
+
+Begründung der Bibliothekswahl:
+- **JNA allein** (`jna-platform` 5.19.1) wurde geprüft: Es enthält **keine** Bindungen für
+  `CredRead/CredWrite/CredDelete` (per `javap` kontrolliert). Eigene Bindungen (Struktur `CREDENTIAL`)
+  wären ungetesteter Eigenbau an einer heiklen Stelle.
+- **java-keyring** bringt genau diese Bindungen fertig mit, ist seit Jahren in Gebrauch, braucht keinen
+  nativen Build (nutzt JNA) und unterstützt bei Bedarf später auch macOS-Schlüsselbund und
+  Linux-Secret-Service. Nachteile: letzte Version von 2023 und zusätzliche Abhängigkeiten für die
+  anderen Systeme (dbus-java, jkeychain), die unter Windows nicht benutzt werden.
+- Microsofts „credential-secure-storage-for-java“ ist nicht mehr gepflegt.
