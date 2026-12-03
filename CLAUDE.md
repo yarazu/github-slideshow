@@ -45,7 +45,8 @@ Wer eine dieser Entscheidungen ändern will, schlägt das vor und wartet auf Zus
 - Setup in der Cloud: `bash scripts/setup-cloud.sh`
 - Build + Tests: `./gradlew build` (Windows: `gradlew.bat build`)
 - Beispielvideo: `./gradlew :app-cli:run --args="samples/story-zukunft.json out/"`
-- Desktop-App: `gradlew.bat :app-desktop:run` (nur unter Windows; Modul folgt mit Meilenstein 4)
+- Desktop-App: `gradlew.bat :app-desktop:run` (Linux nur mit Bildschirm, z. B. `xvfb-run -a ./gradlew :app-desktop:run`)
+- Screenshots der Desktop-App (headless, erzeugt ein echtes Video): `./gradlew :app-desktop:screenshots`
 - Video aus Thema mit Claude: `./gradlew :app-cli:run --args="generieren --thema 'Ein Roboter lernt Kochen' --laenge 90 out/"`
   (ohne Schlüssel: Fallback auf die Beispielgeschichte)
 - Schlüssel verwalten (verdeckte Eingabe, daher ohne Gradle starten): `./gradlew :app-cli:installDist`,

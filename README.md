@@ -3,13 +3,16 @@
 Desktop-Anwendung (Windows zuerst), die aus einem Thema automatisch ein animiertes
 2D-Cartoon-Video (60–180 s, 9:16, mit Stimme und Untertiteln) als MP4 erzeugt.
 
-> **Stand: Meilenstein 3 – Datenbank, Verlauf und Dublettenprüfung.** Es gibt noch keine Oberfläche.
-> Die Kommandozeile macht aus einer Story-Datei (JSON) ein Video – komplett offline
-> („lokaler Test ohne KI-Anbieter“) – oder lässt mit `acf generieren` Claude (Anthropic)
-> aus einem Thema die Story schreiben. Die Anbindung an Claude ist bisher **nur gegen einen
-> Mock-Server getestet, ungetestet gegen die echte API**. Jeder Lauf wird mit allen Schritten
-> in einer SQLite-Datenbank gespeichert. Was genau funktioniert, steht in
+> **Stand: Meilenstein 4 – Desktop-Oberfläche (JavaFX) mit Video Generator.** Videos lassen sich
+> jetzt komplett über die Oberfläche erzeugen, abbrechen und ansehen; daneben gibt es weiter die
+> Kommandozeile `acf`. Ein Video entsteht aus einer Story-Datei (JSON) bzw. der Beispielgeschichte –
+> komplett offline („lokaler Test ohne KI-Anbieter“) – oder Claude (Anthropic) schreibt die Story aus
+> einem Thema. Die Anbindung an Claude ist bisher **nur gegen einen Mock-Server getestet, ungetestet
+> gegen die echte API**; die Desktop-App ist **unter Windows ungetestet**. Jeder Lauf wird mit allen
+> Schritten in einer SQLite-Datenbank gespeichert. Was genau funktioniert, steht in
 > [docs/STATUS.md](docs/STATUS.md).
+
+![Video Generator mit fertigem Video](docs/screenshots/04-generator-ergebnis.png)
 
 ## Was Meilenstein 1 kann
 
@@ -47,6 +50,20 @@ Ein mit diesem Stand erzeugtes Beispiel liegt in [`demo/`](demo/).
 - Dublettenprüfung vor dem Aufruf an Claude: gleiche oder sehr ähnliche Themen werden erkannt
   (lokal, Trigramm-Ähnlichkeit, Schwellwert einstellbar)
 - Claude bekommt die letzten Themen als „nicht wiederholen“ mit
+
+## Was Meilenstein 4 dazu kann
+
+- Desktop-App (JavaFX, Dark Mode) mit Navigation über alle 11 Bereiche; noch nicht gebaute Bereiche
+  sagen, in welchem Meilenstein sie kommen
+- **Dashboard** mit echten Zahlen aus der Datenbank (Videos gesamt/heute/Woche, erfolgreiche und
+  fehlgeschlagene Läufe, KI-Kosten, letzte Läufe)
+- **Video Generator**: Thema, Videotyp, Länge, Sprache, Format, Auflösung, Stil, Modus; Kostenschätzung
+  vor dem Start; Fortschritt je Schritt; „Abbrechen“ beendet auch FFmpeg und die Anfrage an Claude;
+  fertiges Video in der App abspielen oder mit dem Standardplayer öffnen
+- **Integrationen**: Anthropic-Schlüssel hinzufügen, ändern, entfernen (immer maskiert), Verbindung testen
+- **Einstellungen**: zeigt Datenbank, gefundene Programme und Preise
+
+Screenshots: [docs/screenshots/](docs/screenshots/)
 
 ## Installation unter Windows
 
@@ -275,6 +292,27 @@ ausgegeben, bevor etwas erzeugt wird.
 | `scenes[].lines[]` | `speaker`, `text`, `emotion`: `neutral`, `happy`, `surprised`; `action`: `talk`, `gesture`, `shrug`, `cheer`, `walk` (mit Zielposition `to`); optional `pauseAfter` |
 | `scenes[].pauseBefore`, `pauseAfter` | Pausen in Sekunden (0–5) |
 
+## Desktop-App starten
+
+```bat
+gradlew.bat :app-desktop:run
+```
+
+Linux/macOS (mit Bildschirm): `./gradlew :app-desktop:run`. Alternativ einmal
+`gradlew.bat :app-desktop:installDist` und dann `app-desktop\build\install\acf-desktop\bin\acf-desktop.bat`
+**aus dem Projektordner** starten (relative Pfade wie `daten/`, `tools/`, `config/` beziehen sich auf den
+Arbeitsordner). Programme sucht die App wie die Kommandozeile in `tools/`, über `ACF_FFMPEG`, `ACF_FFPROBE`,
+`ACF_PIPER`, `ACF_VOICES` oder im `PATH`; die Seite „Einstellungen“ zeigt, was gefunden wurde.
+
+1. **Integrationen** → Anthropic-Schlüssel einfügen → „Hinzufügen“ → „Verbindung testen“
+   (ohne Schlüssel geht weiter alles mit Story-Datei oder Beispielgeschichte).
+2. **Video Generator** → Thema und Optionen wählen, Kostenschätzung ansehen → „Video erzeugen“.
+3. Fortschritt beobachten; „Abbrechen“ stoppt sofort. Danach das Video in der App abspielen oder
+   „Mit Standardplayer öffnen“. Jeder Lauf landet in `ausgabe/<Datum_Uhrzeit>/`.
+
+Beim Start meldet JavaFX „Unsupported JavaFX configuration: classes were loaded from 'unnamed module'“ –
+das ist harmlos (JavaFX liegt auf dem Klassenpfad).
+
 ## Build und Tests
 
 ```bat
@@ -283,6 +321,9 @@ gradlew.bat build
 
 Linux/macOS: `./gradlew build`. Die Tests, die echte Programme brauchen (FFmpeg-Kodierung
 und QA, Piper-Sprachausgabe), werden übersprungen, wenn FFmpeg bzw. Piper nicht gefunden werden.
+Die Oberflächen-Tests laufen ohne Bildschirm (JavaFX Monocle, headless).
+`./gradlew :app-desktop:screenshots` bedient die App headless, erzeugt dabei ein echtes Video und
+legt Screenshots der Hauptseiten in `docs/screenshots/` ab (dauert einige Minuten).
 
 ## Entwicklung in der Cloud-Umgebung (Linux)
 
@@ -301,10 +342,11 @@ Das Skript installiert bei Bedarf Java 21 und FFmpeg (apt) sowie Piper und die S
 | `core` | Datenmodell (Story, Szenen, Dialogzeilen), JSON-Lesen und -Prüfen, Character-Presets, Zeitplan, Themen-Ähnlichkeit (Trigramme) |
 | `animation` | Figuren aus Einzelteilen (Rigs), Keyframes und Easing, Bewegungen, Emotionen, Hintergründe, Kamera |
 | `audio` | Piper-Sprachausgabe, WAV-Verarbeitung, Lautstärkeverlauf für Lippenbewegung, Aufruf von FFmpeg/FFprobe |
-| `render` | Bilder per Pipe an FFmpeg, Untertitel (SRT + eingebrannt), Pipeline Story → MP4, QA-Prüfung |
+| `render` | Bilder per Pipe an FFmpeg, Untertitel (SRT + eingebrannt), Pipeline Story → MP4, QA-Prüfung; gemeinsamer Ablauf `VideoWorkflow` (Story beschaffen, rendern, protokollieren) für Kommandozeile und Desktop |
 | `ai` | `TextProvider` mit Anthropic-Implementierung (offizielles Java-SDK), Story-Erzeugung mit Prüfung und Längensteuerung, Preistabelle und Kosten, Schlüsselablage (Windows Credential Manager) |
 | `persistence` | SQLite-Datenbank mit Flyway-Migrationen, Repositories für Projekte, Läufe, Stories, Videos und API-Aufrufe, Dublettenprüfung |
 | `app-cli` | Kommandozeilen-Programm `acf` (`generieren`, `schluessel`, `videos`, `laeufe`) |
+| `app-desktop` | Desktop-App (JavaFX): Dashboard, Video Generator, Integrationen, Einstellungen |
 
 Festgelegte Technik und Arbeitsregeln: [CLAUDE.md](CLAUDE.md) · Produktvision: [docs/VISION.md](docs/VISION.md) ·
 Meilensteine: [docs/MEILENSTEINE.md](docs/MEILENSTEINE.md) · Quellen der Integrationen:
@@ -316,10 +358,12 @@ Meilensteine: [docs/MEILENSTEINE.md](docs/MEILENSTEINE.md) · Quellen der Integr
   Pfade notfalls mit `--ffmpeg`, `--piper`, `--voices` angeben.
 - **„Piper-Stimme … nicht gefunden“** – beide Dateien (`.onnx` und `.onnx.json`) müssen im
   Stimmenordner liegen; der Dateiname muss mit dem Sprachcode beginnen (z. B. `de_DE-thorsten-medium.onnx`).
-- **„Der Anthropic-Schlüssel wurde abgelehnt (HTTP 401)“** – Schlüssel neu erstellen und mit
-  `acf schluessel setzen` speichern. **HTTP 400 mit „anthropic-workspace-id“** – der Schlüssel ist
+- **„Der Anthropic-Schlüssel wurde abgelehnt (HTTP 401)“** – Schlüssel neu erstellen und in der
+  Desktop-App unter „Integrationen“ bzw. mit `acf schluessel setzen` speichern. **HTTP 400 mit „anthropic-workspace-id“** – der Schlüssel ist
   für die ganze Organisation erstellt; einen auf einen Arbeitsbereich beschränkten Schlüssel verwenden.
 - **„Abrechnungsproblem (HTTP 402)“ / „Ausgabenlimit erreicht“** – Guthaben bzw. Limits in der Claude Console prüfen.
+- **„Wiedergabe in der App auf diesem System nicht möglich“** – „Mit Standardplayer öffnen“ verwenden.
+  Unter Linux ohne Soundkarte hilft ein ALSA-Null-Gerät (`bash scripts/setup-cloud.sh` richtet es ein).
 - **Details zu Fehlern** stehen in `logs/acf.log` (ohne Dialogtexte, Prompts und Schlüssel).
 
 ## Hinweis zu alten Dateien im Repository

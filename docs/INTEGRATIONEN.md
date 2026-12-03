@@ -104,3 +104,16 @@ Lokale Bibliotheken, keine Netzverbindung. **Teststand: unter Linux getestet, un
 | Skripte | `persistence/src/main/resources/db/migration/V<n>__<name>.sql`; bestehende Skripte werden nie geändert, Änderungen kommen als neue Version |
 | Zeitstempel | ISO-8601 in UTC als Text, Dauern in Millisekunden |
 
+
+## JavaFX und Monocle (Desktop-Oberfläche, Meilenstein 4)
+
+Lokale Bibliotheken, keine Netzverbindung. **Teststand: unter Linux getestet (headless und unter Xvfb/GTK),
+unter Windows ungetestet.**
+
+| Punkt | Wert |
+|---|---|
+| JavaFX | OpenJFX **21.0.13** (LTS), Module `javafx-base`, `-graphics`, `-controls`, `-media` von Maven Central (`org.openjfx`, GPL-2.0 mit Classpath Exception), <https://openjfx.io> – Doku: <https://openjfx.io/openjfx-docs/> |
+| Einbindung | plattformabhängige Artefakte mit Klassifizierer `win`, `mac`, `mac-aarch64`, `linux`, `linux-aarch64` (gewählt beim Bauen, `app-desktop/build.gradle.kts`); Klassenpfad statt Modulpfad, deshalb Startklasse `de.acf.desktop.Launcher`, die nicht von `Application` erbt |
+| Wiedergabe | `javafx.scene.media.Media`/`MediaPlayer`/`MediaView`; laut Doku unterstützt: MP4 mit H.264 (AVC) und AAC – <https://openjfx.io/javadoc/21/javafx.media/javafx/scene/media/package-summary.html>. Unter Linux braucht JavaFX dafür `libavcodec` und ein Audiogerät |
+| Dateien/Links öffnen | `Application.getHostServices().showDocument(uri)` – <https://openjfx.io/javadoc/21/javafx.graphics/javafx/application/HostServices.html> |
+| Oberflächen-Tests | Monocle **21.0.2** (`org.testfx:openjfx-monocle`, GPL-2.0 mit Classpath Exception), <https://github.com/TestFX/Monocle>, nur im Test-Klassenpfad; Systemeigenschaften `glass.platform=Monocle`, `monocle.platform=Headless`, `prism.order=sw`, `headless.geometry=…` |

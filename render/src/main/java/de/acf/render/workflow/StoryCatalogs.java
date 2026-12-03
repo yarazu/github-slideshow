@@ -1,4 +1,4 @@
-package de.acf.cli;
+package de.acf.render.workflow;
 
 import de.acf.ai.story.StoryCatalog;
 import de.acf.animation.scene.Backgrounds;
@@ -9,12 +9,12 @@ import de.acf.core.character.CharacterPresets;
 import java.util.List;
 
 /** Baut den {@link StoryCatalog} aus dem, was die Render-Pipeline tatsächlich kann. */
-final class StoryCatalogs {
+public final class StoryCatalogs {
 
     private StoryCatalogs() {
     }
 
-    static StoryCatalog available() {
+    public static StoryCatalog available() {
         List<StoryCatalog.Option> characters = CharacterPresets.BUILT_IN.stream().map(id -> {
             CharacterPreset preset = CharacterPresets.builtIn(id);
             String kind = CharacterPreset.RIG_DRONE.equals(preset.rig())

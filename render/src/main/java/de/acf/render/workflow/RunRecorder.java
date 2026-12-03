@@ -1,4 +1,4 @@
-package de.acf.cli;
+package de.acf.render.workflow;
 
 import de.acf.ai.cost.CostLedger;
 import de.acf.core.json.StoryJson;
@@ -19,15 +19,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 
 /**
  * Schreibt einen Lauf in die Datenbank: jeden Schritt mit Status und Dauer, die Story,
- * die KI-Aufrufe, das Video und das Ergebnis. Nach einem Neustart lässt sich der Lauf mit
- * {@code acf laeufe zeigen} vollständig nachvollziehen.
+ * die KI-Aufrufe, das Video und das Ergebnis.
  */
 final class RunRecorder {
 
@@ -46,9 +44,8 @@ final class RunRecorder {
     }
 
     /** Legt den Lauf mit Status „läuft“ an. */
-    static RunRecorder start(Database db, String project, RunKind kind, String topic, String genre,
+    static RunRecorder start(Database db, Clock clock, String project, RunKind kind, String topic, String genre,
                              Integer targetSeconds, Path inputFile, Path outputDir) {
-        Clock clock = Clock.systemUTC();
         long projectId = new ProjectRepository(db).idFor(project, clock.instant());
         RunJournal journal = RunJournal.start(new RunRepository(db),
                 new RunRepository.NewRun(projectId, kind, topic, genre, targetSeconds, inputFile, outputDir), clock);
@@ -100,39 +97,31 @@ final class RunRecorder {
     }
 
     /**
-     * Speichert das Video (falls entstanden) und beendet den Lauf passend zum Ergebnis.
+     * Speichert das Video (falls entstanden) und beendet den Lauf.
      *
-     * @return {@code true}, wenn alles gespeichert wurde
+     * @return Warnung, falls nicht alles gespeichert werden konnte, sonst {@code null}
      */
-    boolean finish(Renderer.Outcome outcome, long storyId, String label, PrintStream console) {
+    String finish(VideoWorkflow.Outcome outcome, String error, VideoPipeline.Result video, Long storyId,
+                  String label) {
         try {
-            VideoPipeline.Result result = outcome.result();
-            if (result != null) {
-                new VideoRepository(db).save(new VideoRepository.NewVideo(journal.runId(), storyId, result.video(),
-                        result.subtitles(), result.plannedDuration(), VideoPipeline.WIDTH, VideoPipeline.HEIGHT,
-                        VideoPipeline.FPS, size(result.video()), result.qa().passed(), label), clock.instant());
+            if (video != null && storyId != null) {
+                new VideoRepository(db).save(new VideoRepository.NewVideo(journal.runId(), storyId, video.video(),
+                        video.subtitles(), video.plannedDuration(), VideoPipeline.WIDTH, VideoPipeline.HEIGHT,
+                        VideoPipeline.FPS, size(video.video()), video.qa().passed(), label), clock.instant());
             }
-            journal.finish(status(outcome.code()), outcome.error());
-            console.println("Verlauf: gespeichert als Lauf " + journal.runId() + " in " + db.file()
-                    + " (Details: acf laeufe zeigen " + journal.runId() + ")");
-            return true;
+            journal.finish(status(outcome), error);
+            return null;
         } catch (PersistenceException e) {
-            console.println("WARNUNG: Lauf konnte nicht vollständig gespeichert werden: " + e.getMessage());
             LOG.error("Lauf {} nicht vollständig gespeichert", journal.runId(), e);
-            return false;
+            return "Lauf " + journal.runId() + " konnte nicht vollständig gespeichert werden: " + e.getMessage();
         }
     }
 
-    /** Beendet den Lauf ohne Video (Fehler oder Abbruch vor dem Rendern). */
-    void fail(int code, String error, PrintStream console) {
-        finish(new Renderer.Outcome(code, null, error), 0, null, console);
-    }
-
-    static RunStatus status(int code) {
-        return switch (code) {
-            case Main.OK -> RunStatus.SUCCEEDED;
-            case Main.QA_FAILED -> RunStatus.QA_FAILED;
-            case Main.CANCELLED -> RunStatus.CANCELLED;
+    static RunStatus status(VideoWorkflow.Outcome outcome) {
+        return switch (outcome) {
+            case SUCCEEDED -> RunStatus.SUCCEEDED;
+            case QA_FAILED -> RunStatus.QA_FAILED;
+            case CANCELLED -> RunStatus.CANCELLED;
             default -> RunStatus.FAILED;
         };
     }
