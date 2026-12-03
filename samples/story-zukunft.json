@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "id": "zukunft-001",
+  "title": "Max und die Zukunft",
+  "language": "de",
+  "genre": "comedy",
+  "logline": "Max will nur seine Serie gucken und landet versehentlich im Jahr 2526 – inklusive Zeitamt und dreihundert Jahren Wartezeit.",
+  "characters": [
+    { "id": "max", "name": "Max", "preset": "max" },
+    { "id": "nova", "name": "NOVA", "preset": "nova" }
+  ],
+  "scenes": [
+    {
+      "number": 1,
+      "beat": "hook",
+      "title": "Max spricht direkt in die Kamera",
+      "background": "wohnzimmer",
+      "camera": "push-in",
+      "characters": [
+        { "id": "max", "position": 0.5 }
+      ],
+      "lines": [
+        { "speaker": "max", "text": "Ich bin heute aus Versehen fünfhundert Jahre in die Zukunft gereist.", "emotion": "surprised", "action": "gesture" },
+        { "speaker": "max", "text": "Und das kam so.", "emotion": "happy", "action": "shrug" }
+      ]
+    },
+    {
+      "number": 2,
+      "beat": "einfuehrung",
+      "title": "Feierabend im Wohnzimmer",
+      "background": "wohnzimmer",
+      "camera": "static",
+      "characters": [
+        { "id": "max", "position": 0.42, "entrance": "from-left" }
+      ],
+      "lines": [
+        { "speaker": "max", "text": "Endlich Feierabend! Sofa, Chips und meine Lieblingsserie.", "emotion": "happy" },
+        { "speaker": "max", "text": "Heute passiert garantiert nichts Aufregendes mehr.", "emotion": "neutral", "action": "gesture" }
+      ]
+    },
+    {
+      "number": 3,
+      "beat": "ausgangssituation",
+      "title": "Ein Portal öffnet sich",
+      "background": "wohnzimmer",
+      "camera": "static",
+      "characters": [
+        { "id": "max", "position": 0.36 }
+      ],
+      "props": [{ "type": "portal" }],
+      "pauseBefore": 0.9,
+      "lines": [
+        { "speaker": "max", "text": "Moment mal. Warum leuchtet meine Wand plötzlich lila?", "emotion": "surprised" },
+        { "speaker": "max", "text": "Hallo? Ist das ein neues Update für den Fernseher?", "emotion": "surprised", "action": "shrug" }
+      ],
+      "pauseAfter": 0.9
+    },
+    {
+      "number": 4,
+      "beat": "konflikt",
+      "title": "Landung im Jahr 2526",
+      "background": "zukunftsstadt",
+      "camera": "pan-right",
+      "characters": [
+        { "id": "max", "position": 0.34, "entrance": "fall" },
+        { "id": "nova", "position": 0.74, "entrance": "from-right" }
+      ],
+      "lines": [
+        { "speaker": "max", "text": "Autsch! Wo bin ich denn hier gelandet?", "emotion": "surprised" },
+        { "speaker": "nova", "text": "Willkommen im Jahr 2526! Ich bin NOVA, Ihre Begrüßungsdrohne.", "emotion": "happy" },
+        { "speaker": "max", "text": "2526? Ich wollte doch nur meine Serie gucken!", "emotion": "surprised", "action": "gesture" }
+      ]
+    },
+    {
+      "number": 5,
+      "beat": "spannungsaufbau",
+      "title": "Das Zeitamt",
+      "background": "zukunftsstadt",
+      "camera": "push-in",
+      "characters": [
+        { "id": "max", "position": 0.34 },
+        { "id": "nova", "position": 0.74 }
+      ],
+      "lines": [
+        { "speaker": "nova", "text": "Zeitreisende müssen sich sofort beim Zeitamt anmelden.", "emotion": "neutral" },
+        { "speaker": "max", "text": "Sogar in der Zukunft gibt es noch Ämter?", "emotion": "neutral", "action": "shrug" },
+        { "speaker": "nova", "text": "Natürlich. Die Wartezeit beträgt nur dreihundert Jahre.", "emotion": "happy" },
+        { "speaker": "max", "text": "Dreihundert Jahre?!", "emotion": "surprised" }
+      ]
+    },
+    {
+      "number": 6,
+      "beat": "spannungsaufbau",
+      "title": "Formulare im Zeitamt",
+      "background": "zeitamt",
+      "camera": "pan-left",
+      "characters": [
+        { "id": "max", "position": 0.36, "entrance": "from-left" },
+        { "id": "nova", "position": 0.74 }
+      ],
+      "lines": [
+        { "speaker": "max", "text": "Okay, ganz ruhig. Wie komme ich wieder nach Hause?", "emotion": "neutral" },
+        { "speaker": "nova", "text": "Mit dem Rückreiseantrag. In dreifacher Ausfertigung.", "emotion": "neutral" },
+        { "speaker": "max", "text": "Ich habe nicht mal einen Kugelschreiber dabei.", "emotion": "neutral", "action": "shrug" },
+        { "speaker": "nova", "text": "Kugelschreiber! Wie niedlich. Die gibt es bei uns nur noch im Museum.", "emotion": "happy" }
+      ]
+    },
+    {
+      "number": 7,
+      "beat": "hoehepunkt",
+      "title": "Der rettende Tausch",
+      "background": "zeitamt",
+      "camera": "static",
+      "characters": [
+        { "id": "max", "position": 0.46 },
+        { "id": "nova", "position": 0.8 }
+      ],
+      "props": [{ "type": "portal", "appearAtLine": 3 }],
+      "lines": [
+        { "speaker": "max", "text": "Moment! Ich habe noch mein Handy. Mit zwei Prozent Akku!", "emotion": "happy", "action": "gesture" },
+        { "speaker": "nova", "text": "Ein echtes Smartphone aus 2026? Das ist eine Antiquität!", "emotion": "surprised" },
+        { "speaker": "nova", "text": "Dafür öffne ich Ihnen sofort ein Portal nach Hause.", "emotion": "happy" },
+        { "speaker": "max", "text": "Abgemacht! Tschüss, Zukunft!", "emotion": "happy", "action": "cheer" }
+      ],
+      "pauseAfter": 0.9
+    },
+    {
+      "number": 8,
+      "beat": "abschluss",
+      "title": "Wieder zu Hause",
+      "background": "wohnzimmer",
+      "camera": "pull-out",
+      "characters": [
+        { "id": "max", "position": 0.5, "entrance": "fall" }
+      ],
+      "lines": [
+        { "speaker": "max", "text": "Geschafft! Sofa, Chips, Serie.", "emotion": "happy", "action": "cheer" },
+        { "speaker": "max", "text": "Moment mal. Mein Handy ist ja noch in der Zukunft!", "emotion": "surprised" },
+        { "speaker": "max", "text": "Und meine Serie gibt es nur in der App. Na toll.", "emotion": "neutral", "action": "shrug" }
+      ],
+      "pauseAfter": 1.2
+    }
+  ]
+}

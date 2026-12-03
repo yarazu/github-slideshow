@@ -1,0 +1,44 @@
+package de.acf.core.story;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Eine vollständige Geschichte: Figuren und Szenen mit Dialogzeilen.
+ * Austauschformat ist JSON (siehe {@code samples/story-zukunft.json}).
+ *
+ * @param schemaVersion Version des JSON-Formats (aktuell {@value #CURRENT_SCHEMA_VERSION})
+ * @param id            technische Kennung
+ * @param title         Titel des Videos
+ * @param language      Sprache als ISO-Code (z. B. "de")
+ * @param genre         Genre (z. B. "comedy")
+ * @param logline       Ein-Satz-Zusammenfassung (optional)
+ * @param characters    mitspielende Figuren
+ * @param scenes        Szenen in Abspielreihenfolge
+ */
+public record Story(
+        int schemaVersion,
+        String id,
+        String title,
+        String language,
+        String genre,
+        String logline,
+        List<CastMember> characters,
+        List<Scene> scenes) {
+
+    public static final int CURRENT_SCHEMA_VERSION = 1;
+
+    public Story {
+        characters = characters == null ? List.of() : List.copyOf(characters);
+        scenes = scenes == null ? List.of() : List.copyOf(scenes);
+    }
+
+    public Optional<CastMember> character(String characterId) {
+        return characters.stream().filter(c -> c.id().equals(characterId)).findFirst();
+    }
+
+    /** Anzahl aller Dialogzeilen über alle Szenen. */
+    public int lineCount() {
+        return scenes.stream().mapToInt(s -> s.lines().size()).sum();
+    }
+}

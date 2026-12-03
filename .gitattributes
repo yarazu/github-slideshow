@@ -1,0 +1,14 @@
+# Zeilenenden: Shell-Skripte immer LF, Windows-Skripte immer CRLF.
+* text=auto
+/gradlew        text eol=lf
+*.sh            text eol=lf
+*.bat           text eol=crlf
+*.cmd           text eol=crlf
+
+# Binärdateien unverändert lassen
+*.jar           binary
+*.ttf           binary
+*.png           binary
+*.mp4           binary
+*.wav           binary
+*.onnx          binary

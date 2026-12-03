@@ -1,0 +1,31 @@
+{
+  "presetVersion": 1,
+  "id": "max",
+  "name": "Max",
+  "rig": "human",
+  "description": "25 Jahre, braune Haare, blaues T-Shirt, schwarze Hose, humorvolle Persönlichkeit",
+  "voice": "thorsten",
+  "scale": 1.0,
+  "subtitleColor": "#FFFFFF",
+  "hairStyle": "spiky",
+  "outlineWidth": 7,
+  "colors": {
+    "outline": "#1E1B2E",
+    "skin": "#F6C9A4",
+    "skinShade": "#E3A982",
+    "hair": "#6B3B22",
+    "hairShade": "#4E2A17",
+    "shirt": "#2F80ED",
+    "shirtShade": "#2164C4",
+    "pants": "#2A2C3A",
+    "pantsShade": "#1D1E28",
+    "shoes": "#F7F7F7",
+    "shoeSole": "#C9CED8",
+    "eyeWhite": "#FFFFFF",
+    "pupil": "#2A211C",
+    "mouth": "#6B1F2E",
+    "tongue": "#EE7A8A",
+    "teeth": "#FFFFFF",
+    "blush": "#FF8F8F"
+  }
+}
