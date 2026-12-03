@@ -9,8 +9,14 @@ assertj = "3.27.7"
 anthropic = "3.16.0"
 # Windows Credential Manager (über JNA), Begründung in docs/INTEGRATIONEN.md
 java-keyring = "1.0.4"
+# SQLite-Treiber: https://github.com/xerial/sqlite-jdbc
+sqlite-jdbc = "3.54.1.0"
+# Datenbank-Migrationen (SQLite-Unterstützung ist in flyway-core enthalten): https://documentation.red-gate.com/flyway
+flyway = "13.13.0"
 
 [libraries]
+sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }
+flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
 anthropic-java = { module = "com.anthropic:anthropic-java", version.ref = "anthropic" }
 java-keyring = { module = "com.github.javakeyring:java-keyring", version.ref = "java-keyring" }
 jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }

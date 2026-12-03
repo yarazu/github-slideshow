@@ -24,7 +24,7 @@ class MainTest {
     void helpListsOptionsAndExitCodes() {
         assertThat(run("--help")).isZero();
         assertThat(output()).contains("STORY", "--ffmpeg", "--piper", "--voices", "Rückgabewerte", "offline",
-                "generieren", "schluessel");
+                "generieren", "schluessel", "videos", "laeufe", "--datenbank", "--projekt");
     }
 
     @Test

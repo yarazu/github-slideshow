@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Erfasst Token-Verbrauch und Kosten jedes KI-Aufrufs eines Laufs. Speichert keine Inhalte
@@ -35,16 +36,24 @@ public final class CostLedger {
     }
 
     private final PriceTable prices;
+    private final Consumer<Entry> onRecord;
     private final List<Entry> entries = new ArrayList<>();
 
     public CostLedger(PriceTable prices) {
+        this(prices, entry -> { });
+    }
+
+    /** @param onRecord wird bei jedem verbuchten Aufruf sofort aufgerufen (z. B. Speichern in der Datenbank) */
+    public CostLedger(PriceTable prices, Consumer<Entry> onRecord) {
         this.prices = prices;
+        this.onRecord = onRecord;
     }
 
     public synchronized Entry record(String purpose, TextResponse response) {
         Entry entry = new Entry(purpose, response.usage(), response.seconds(),
                 prices.cost(response.usage()).orElse(null));
         entries.add(entry);
+        onRecord.accept(entry);
         return entry;
     }
 

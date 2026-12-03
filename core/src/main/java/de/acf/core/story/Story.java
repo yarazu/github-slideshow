@@ -41,4 +41,10 @@ public record Story(
     public int lineCount() {
         return scenes.stream().mapToInt(s -> s.lines().size()).sum();
     }
+
+    /** Anzahl gesprochener Wörter (nur Dialogtexte). */
+    public int wordCount() {
+        return scenes.stream().flatMap(s -> s.lines().stream())
+                .mapToInt(l -> l.text().isBlank() ? 0 : l.text().strip().split("\\s+").length).sum();
+    }
 }

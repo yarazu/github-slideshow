@@ -11,4 +11,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "ai-content-factory-pro"
 
-include("core", "animation", "audio", "render", "ai", "app-cli")
+include("core", "animation", "audio", "render", "ai", "persistence", "app-cli")

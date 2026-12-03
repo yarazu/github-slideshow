@@ -4,8 +4,14 @@ import de.acf.ai.key.WindowsCredentialStore;
 import de.acf.audio.ToolPaths;
 import de.acf.core.AcfException;
 import de.acf.core.json.JsonFormatException;
+import de.acf.core.story.Story;
 import de.acf.core.story.StoryValidationException;
 import de.acf.core.task.CancellationToken;
+import de.acf.persistence.Database;
+import de.acf.persistence.PersistenceException;
+import de.acf.persistence.ProjectRepository;
+import de.acf.persistence.RunKind;
+import de.acf.persistence.StorySource;
 import de.acf.render.VideoPipeline;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
@@ -24,14 +30,16 @@ import java.util.concurrent.Callable;
  *   <li>{@code acf STORY [AUSGABE]} – Video aus einer Story-Datei (lokaler Test ohne KI-Anbieter)</li>
  *   <li>{@code acf generieren --thema …} – Story mit Claude erzeugen und Video rendern</li>
  *   <li>{@code acf schluessel setzen|pruefen|loeschen} – Anthropic-Schlüssel verwalten</li>
+ *   <li>{@code acf videos liste|loeschen}, {@code acf laeufe liste|zeigen} – gespeicherter Verlauf</li>
  * </ul>
  */
 @Command(name = "acf", mixinStandardHelpOptions = true, sortOptions = false,
-        version = "AI Content Factory Pro 0.2.0 (Meilenstein 2)",
+        version = "AI Content Factory Pro 0.3.0 (Meilenstein 3)",
         description = {"Erzeugt aus einer Story-Datei (JSON) ein animiertes Cartoon-Video "
                 + "(MP4, 1080x1920, 30 fps, H.264 + AAC) mit Untertiteln.",
                 "Ohne Befehl: komplett offline, Sprachausgabe mit Piper, kein KI-Anbieter, kein API-Schlüssel.",
-                "Mit 'generieren' schreibt Claude die Story aus einem Thema (API-Schlüssel nötig)."},
+                "Mit 'generieren' schreibt Claude die Story aus einem Thema (API-Schlüssel nötig).",
+                "Jeder Lauf wird mit allen Schritten in der Verlaufsdatenbank gespeichert (siehe 'laeufe', 'videos')."},
         commandListHeading = "%nBefehle:%n",
         exitCodeListHeading = "%nRückgabewerte:%n",
         exitCodeList = {"0:Video erzeugt, QA-Prüfung bestanden",
@@ -57,8 +65,15 @@ public final class Main implements Callable<Integer> {
             description = "Ausgabeordner (Standard: ${DEFAULT-VALUE})")
     Path output;
 
+    @CommandLine.Option(names = "--projekt", paramLabel = "NAME", defaultValue = ProjectRepository.DEFAULT,
+            description = "Projekt, unter dem der Lauf gespeichert wird (Standard: ${DEFAULT-VALUE})")
+    String project;
+
     @Mixin
     ToolOptions toolOptions;
+
+    @Mixin
+    DatabaseOptions databaseOptions;
 
     @CommandLine.Spec
     CommandLine.Model.CommandSpec spec;
@@ -74,6 +89,8 @@ public final class Main implements Callable<Integer> {
         CommandLine commandLine = new CommandLine(new Main(context));
         commandLine.addSubcommand("generieren", new GenerateCommand(context));
         commandLine.addSubcommand("schluessel", KeyCommand.commandLine(context));
+        commandLine.addSubcommand("videos", VideosCommand.commandLine(context));
+        commandLine.addSubcommand("laeufe", RunsCommand.commandLine(context));
         commandLine.setOut(new PrintWriter(context.console(), true));
         commandLine.setErr(new PrintWriter(context.console(), true));
         return commandLine;
@@ -100,8 +117,9 @@ public final class Main implements Callable<Integer> {
         console.println("AI Content Factory Pro – Video aus Story-Datei");
         console.println(VideoPipeline.OFFLINE_NOTE + " (Sprachausgabe offline mit Piper)");
         console.println();
+        Story parsed;
         try {
-            VideoPipeline.checkStory(story);
+            parsed = VideoPipeline.checkStory(story);
         } catch (StoryValidationException | JsonFormatException e) {
             console.println("FEHLER in der Story-Datei: " + e.getMessage());
             return INPUT_ERROR;
@@ -116,6 +134,19 @@ public final class Main implements Callable<Integer> {
             return INPUT_ERROR;
         }
         Renderer.printTools(console, tools);
-        return Renderer.render(console, tools, story, output, settings, token);
+        try (Database db = databaseOptions.open(context)) {
+            RunRecorder recorder = RunRecorder.start(db, project, RunKind.FILE, null, null, null, story, output);
+            long storyId = recorder.saveStory(StorySource.FILE, null, parsed, null);
+            Renderer.Outcome outcome = Renderer.render(console, tools, story, output, settings,
+                    recorder.track(new ConsoleProgress(console)), token);
+            recorder.finish(outcome, storyId, settings.label(), console);
+            return outcome.code();
+        } catch (PersistenceException e) {
+            console.println("FEHLER in der Verlaufsdatenbank: " + e.getMessage());
+            return RUNTIME_ERROR;
+        } catch (IllegalArgumentException e) {
+            console.println("FEHLER: " + e.getMessage());
+            return INPUT_ERROR;
+        }
     }
 }
