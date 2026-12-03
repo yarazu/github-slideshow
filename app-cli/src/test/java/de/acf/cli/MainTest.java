@@ -2,12 +2,7 @@ package de.acf.cli;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import picocli.CommandLine;
 
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
-import java.io.PrintWriter;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -15,24 +10,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class MainTest {
 
-    private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+    private final TestConsole console = new TestConsole();
 
     private int run(String... args) {
-        PrintStream console = new PrintStream(buffer, true, StandardCharsets.UTF_8);
-        CommandLine commandLine = new CommandLine(new Main(console));
-        commandLine.setOut(new PrintWriter(console, true));
-        commandLine.setErr(new PrintWriter(console, true));
-        return commandLine.execute(args);
+        return console.run(args);
     }
 
     private String output() {
-        return buffer.toString(StandardCharsets.UTF_8);
+        return console.output();
     }
 
     @Test
     void helpListsOptionsAndExitCodes() {
         assertThat(run("--help")).isZero();
-        assertThat(output()).contains("STORY", "--ffmpeg", "--piper", "--voices", "Rückgabewerte", "offline");
+        assertThat(output()).contains("STORY", "--ffmpeg", "--piper", "--voices", "Rückgabewerte", "offline",
+                "generieren", "schluessel");
+    }
+
+    @Test
+    void withoutStoryAndCommandUsageIsShown() {
+        assertThat(run()).isEqualTo(Main.INPUT_ERROR);
+        assertThat(output()).contains("Befehle:", "generieren");
     }
 
     @Test

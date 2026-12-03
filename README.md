@@ -3,10 +3,11 @@
 Desktop-Anwendung (Windows zuerst), die aus einem Thema automatisch ein animiertes
 2D-Cartoon-Video (60–180 s, 9:16, mit Stimme und Untertiteln) als MP4 erzeugt.
 
-> **Stand: Meilenstein 1 – Offline-Prototyp.** Es gibt noch keine Oberfläche und keine
-> KI-Anbindung. Ein Kommandozeilen-Befehl macht aus einer fertigen Beispielgeschichte
-> (JSON) ein Video – komplett offline, ohne API-Schlüssel. Alle Ergebnisse sind ein
-> **„lokaler Test ohne KI-Anbieter“**. Was genau funktioniert, steht in
+> **Stand: Meilenstein 2 – Skripterzeugung mit Claude.** Es gibt noch keine Oberfläche.
+> Die Kommandozeile macht aus einer Story-Datei (JSON) ein Video – komplett offline
+> („lokaler Test ohne KI-Anbieter“) – oder lässt mit `acf generieren` Claude (Anthropic)
+> aus einem Thema die Story schreiben. Die Anbindung an Claude ist bisher **nur gegen einen
+> Mock-Server getestet, ungetestet gegen die echte API**. Was genau funktioniert, steht in
 > [docs/STATUS.md](docs/STATUS.md).
 
 ## Was Meilenstein 1 kann
@@ -23,6 +24,18 @@ Desktop-Anwendung (Windows zuerst), die aus einem Thema automatisch ein animiert
   Untertitel, Bewegung) und speichert vier Standbilder zur Sichtkontrolle
 
 Ein mit diesem Stand erzeugtes Beispiel liegt in [`demo/`](demo/).
+
+## Was Meilenstein 2 dazu kann
+
+- `acf generieren --thema "…" --genre comedy --laenge 90`: Claude schreibt eine Story im
+  bestehenden JSON-Format mit der 8-teiligen Struktur (Hook bis Abschluss); die Antwort wird
+  gegen Schema und Regeln geprüft, bei Fehlern einmal mit Fehlerhinweis neu angefragt
+- Längensteuerung: Nach der Sprachausgabe wird die echte Länge gemessen; weicht sie mehr als
+  ±15 % ab, wird das Skript gezielt gekürzt oder erweitert (höchstens 2 Runden)
+- Schlüssel sicher in der Windows-Anmeldeinformationsverwaltung: `acf schluessel setzen`
+  (verdeckte Eingabe), `acf schluessel pruefen` (mit Verbindungstest), `acf schluessel loeschen`
+- Token-Verbrauch und Kosten je Aufruf aus einer Preistabelle ([`config/preise.json`](config/preise.json))
+- ohne Schlüssel: Fallback auf die Beispielgeschichte mit deutlichem Hinweis
 
 ## Installation unter Windows
 
@@ -141,7 +154,62 @@ Die technischen Prüfungen ersetzen keine Sichtkontrolle – bitte das Video ans
 
 Rückgabewerte: `0` Video erzeugt und QA bestanden · `1` Video erzeugt, QA fehlgeschlagen ·
 `2` Eingabe- oder Einrichtungsfehler (Story ungültig, Programme fehlen) ·
-`3` Fehler während der Erzeugung · `130` abgebrochen.
+`3` Fehler während der Erzeugung · `4` Fehler beim KI-Anbieter · `130` abgebrochen.
+
+## Video aus einem Thema (Claude)
+
+> Ungetestet gegen die echte API (bisher nur mit Mock-Server getestet). Die Schlüsselablage
+> in der Windows-Anmeldeinformationsverwaltung ist unter Windows ungetestet.
+
+### Anthropic-Schlüssel besorgen und hinterlegen
+
+1. In der Claude Console anmelden bzw. registrieren: <https://platform.claude.com/>
+2. Guthaben aufladen – die API hat keine Gratisstufe: <https://platform.claude.com/settings/billing>
+3. Schlüssel erstellen: <https://platform.claude.com/settings/keys> – am besten auf einen
+   Arbeitsbereich (Workspace) beschränkt
+4. Im Terminal (nicht über Gradle, sonst ist keine verdeckte Eingabe möglich):
+
+```bat
+gradlew.bat :app-cli:installDist
+app-cli\build\install\acf\bin\acf.bat schluessel setzen
+```
+
+Der Schlüssel wird verdeckt eingegeben, in der Windows-Anmeldeinformationsverwaltung
+gespeichert (Eintrag „AI Content Factory Pro“, Konto `anthropic`) und sofort mit einem
+kostenlosen Verbindungstest geprüft. Angezeigt wird er nur maskiert (`sk-ant-…abcd`).
+`acf schluessel pruefen` zeigt Quelle und testet die Verbindung, `acf schluessel loeschen`
+entfernt ihn (mit Rückfrage). Ohne Windows (Linux, CI) liest das Programm stattdessen die
+Umgebungsvariable `ANTHROPIC_API_KEY`; gespeichert wird dort nichts.
+
+### Erzeugen
+
+```bat
+app-cli\build\install\acf\bin\acf.bat generieren --thema "Ein Roboter lernt Kochen" --genre comedy --laenge 90 out
+```
+
+Ablauf: Story-Entwurf mit Claude → Prüfung → Sprachausgabe und Messung der echten Länge →
+bei Bedarf bis zu 2 Korrekturrunden → `out/story.json` → Video wie oben. Im Bild steht
+„Skript: KI (Claude) – Stimme: Piper offline“. Zusätzliche Dateien in `out/`:
+
+| Datei | Inhalt |
+|---|---|
+| `story.json` | die erzeugte Story (kann mit `acf out/story.json out2` erneut gerendert werden) |
+| `ki-kosten.json`, `ki-kosten.txt` | jeder KI-Aufruf mit Modell, Tokens, Dauer und Kosten (ohne Inhalte) |
+
+| Option | Bedeutung |
+|---|---|
+| `--thema TEXT` | freies Thema (Pflicht) |
+| `--genre NAME` | z. B. `comedy`, `abenteuer`, `mystery` (Standard: `comedy`) |
+| `--laenge SEKUNDEN` | Ziellänge 60–180, Toleranz ±15 % (Standard: 90) |
+| `--modell ID` | Claude-Modell (Standard: `claude-opus-5-5`) |
+| `--aufwand STUFE` | `low`, `medium`, `high`, `xhigh`, `max` (Standard: `medium`) |
+| `--preise DATEI` | Preistabelle (Standard: `config/preise.json`) |
+| `--zeitlimit SEKUNDEN` | Zeitlimit je Anfrage (Standard: 600) |
+
+Kosten: Die Preise stehen nicht im Code, sondern in [`config/preise.json`](config/preise.json)
+mit Quelle (<https://platform.claude.com/docs/en/about-claude/pricing>) und Abrufdatum –
+bei Preisänderungen dort anpassen. Ohne Schlüssel rendert `generieren` die Beispielgeschichte
+und weist deutlich darauf hin, dass das Thema nicht umgesetzt wurde.
 
 ## Eigene Geschichte schreiben
 
@@ -186,7 +254,8 @@ Das Skript installiert bei Bedarf Java 21 und FFmpeg (apt) sowie Piper und die S
 | `animation` | Figuren aus Einzelteilen (Rigs), Keyframes und Easing, Bewegungen, Emotionen, Hintergründe, Kamera |
 | `audio` | Piper-Sprachausgabe, WAV-Verarbeitung, Lautstärkeverlauf für Lippenbewegung, Aufruf von FFmpeg/FFprobe |
 | `render` | Bilder per Pipe an FFmpeg, Untertitel (SRT + eingebrannt), Pipeline Story → MP4, QA-Prüfung |
-| `app-cli` | Kommandozeilen-Programm `acf` |
+| `ai` | `TextProvider` mit Anthropic-Implementierung (offizielles Java-SDK), Story-Erzeugung mit Prüfung und Längensteuerung, Preistabelle und Kosten, Schlüsselablage (Windows Credential Manager) |
+| `app-cli` | Kommandozeilen-Programm `acf` (`generieren`, `schluessel`) |
 
 Festgelegte Technik und Arbeitsregeln: [CLAUDE.md](CLAUDE.md) · Produktvision: [docs/VISION.md](docs/VISION.md) ·
 Meilensteine: [docs/MEILENSTEINE.md](docs/MEILENSTEINE.md) · Quellen der Integrationen:
@@ -198,7 +267,11 @@ Meilensteine: [docs/MEILENSTEINE.md](docs/MEILENSTEINE.md) · Quellen der Integr
   Pfade notfalls mit `--ffmpeg`, `--piper`, `--voices` angeben.
 - **„Piper-Stimme … nicht gefunden“** – beide Dateien (`.onnx` und `.onnx.json`) müssen im
   Stimmenordner liegen; der Dateiname muss mit dem Sprachcode beginnen (z. B. `de_DE-thorsten-medium.onnx`).
-- **Details zu Fehlern** stehen in `logs/acf.log` (ohne Dialogtexte und ohne Schlüssel).
+- **„Der Anthropic-Schlüssel wurde abgelehnt (HTTP 401)“** – Schlüssel neu erstellen und mit
+  `acf schluessel setzen` speichern. **HTTP 400 mit „anthropic-workspace-id“** – der Schlüssel ist
+  für die ganze Organisation erstellt; einen auf einen Arbeitsbereich beschränkten Schlüssel verwenden.
+- **„Abrechnungsproblem (HTTP 402)“ / „Ausgabenlimit erreicht“** – Guthaben bzw. Limits in der Claude Console prüfen.
+- **Details zu Fehlern** stehen in `logs/acf.log` (ohne Dialogtexte, Prompts und Schlüssel).
 
 ## Hinweis zu alten Dateien im Repository
 

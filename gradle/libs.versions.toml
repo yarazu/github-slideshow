@@ -5,8 +5,14 @@ logback = "1.5.38"
 picocli = "4.7.7"
 junit = "5.14.5"
 assertj = "3.27.7"
+# Offizielles Anthropic-Java-SDK: https://platform.claude.com/docs/en/api/sdks/java
+anthropic = "3.16.0"
+# Windows Credential Manager (über JNA), Begründung in docs/INTEGRATIONEN.md
+java-keyring = "1.0.4"
 
 [libraries]
+anthropic-java = { module = "com.anthropic:anthropic-java", version.ref = "anthropic" }
+java-keyring = { module = "com.github.javakeyring:java-keyring", version.ref = "java-keyring" }
 jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
