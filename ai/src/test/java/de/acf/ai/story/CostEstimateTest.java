@@ -38,8 +38,8 @@ class CostEstimateTest {
     @Test
     void maximumIsAHardCeilingOfAllPossibleCalls() {
         CostEstimate.Estimate e = estimate(90, List.of());
-        assertThat(e.maxCalls()).isEqualTo(6);
-        assertThat(e.maxOutputTokens()).isEqualTo(6L * StoryGenerator.MAX_TOKENS);
+        assertThat(e.maxCalls()).isEqualTo(7);
+        assertThat(e.maxOutputTokens()).isEqualTo(6L * StoryGenerator.MAX_TOKENS + CharacterDirector.MAX_TOKENS);
         assertThat(e.maxInputTokens()).isGreaterThan(6 * e.typicalInputTokens());
         assertThat(e.maxCost().orElseThrow()).isGreaterThan(e.typicalCost().orElseThrow() * 10);
     }

@@ -7,6 +7,7 @@ import de.acf.ai.TextProvider;
 import de.acf.ai.TextRequest;
 import de.acf.ai.TextResponse;
 import de.acf.ai.cost.CostLedger;
+import de.acf.core.json.AcfJson;
 import de.acf.core.json.JsonFormatException;
 import de.acf.core.json.StoryJson;
 import de.acf.core.story.Scene;
@@ -101,16 +102,29 @@ public final class StoryGenerator {
     private final CostLedger ledger;
     private final StoryCatalog catalog;
     private final StoryChecker checker;
-    private final String system;
-    private final Map<String, Object> schema;
+    private final CharacterDirector director;
 
+    /** Ohne Character Director: nur die Figuren des Katalogs. */
     public StoryGenerator(TextProvider provider, CostLedger ledger, StoryCatalog catalog, StoryChecker checker) {
+        this(provider, ledger, catalog, checker, null);
+    }
+
+    /**
+     * @param director besetzt die Figuren und legt bei Bedarf neue an ({@code null}: nur vorhandene Figuren
+     *                 des Katalogs)
+     */
+    public StoryGenerator(TextProvider provider, CostLedger ledger, StoryCatalog catalog, StoryChecker checker,
+                          CharacterDirector director) {
         this.provider = provider;
         this.ledger = ledger;
         this.catalog = catalog;
         this.checker = checker;
-        this.system = StoryPrompts.system(catalog);
-        this.schema = StorySchema.build(catalog);
+        this.director = director;
+    }
+
+    /** Katalog mit den aktuellen Figuren (inklusive der in diesem Lauf neu angelegten). */
+    StoryCatalog currentCatalog() {
+        return director == null ? catalog : catalog.withCharacters(director.options());
     }
 
     public Result generate(Request request, DurationMeter meter, Listener listener, CancellationToken token) {
@@ -153,7 +167,7 @@ public final class StoryGenerator {
     Story requestValidStory(String purpose, String prompt, Listener listener, CancellationToken token) {
         List<ChatMessage> conversation = new ArrayList<>();
         conversation.add(ChatMessage.user(prompt));
-        Attempt first = attempt(purpose, conversation, token);
+        Attempt first = attempt(purpose, conversation, listener, token);
         if (first.story != null) {
             return first.story;
         }
@@ -164,7 +178,7 @@ public final class StoryGenerator {
             conversation.add(ChatMessage.assistant(first.text));
         }
         conversation.add(ChatMessage.user(StoryPrompts.fix(first.errors)));
-        Attempt second = attempt(purpose + " (Korrektur)", conversation, token);
+        Attempt second = attempt(purpose + " (Korrektur)", conversation, listener, token);
         if (second.story != null) {
             return second.story;
         }
@@ -175,10 +189,14 @@ public final class StoryGenerator {
     private record Attempt(Story story, String text, List<String> errors) {
     }
 
-    private Attempt attempt(String purpose, List<ChatMessage> conversation, CancellationToken token) {
+    private Attempt attempt(String purpose, List<ChatMessage> conversation, Listener listener,
+                            CancellationToken token) {
+        StoryCatalog current = currentCatalog();
+        boolean allowNew = director != null;
         TextResponse response;
         try {
-            response = provider.complete(new TextRequest(purpose, system, conversation, MAX_TOKENS, schema), token);
+            response = provider.complete(new TextRequest(purpose, StoryPrompts.system(current, allowNew), conversation,
+                    MAX_TOKENS, StorySchema.build(current, allowNew)), token);
         } catch (AiException e) {
             e.response().ifPresent(r -> ledger.record(purpose, r));
             if (e.kind() == Kind.INCOMPLETE) {
@@ -189,8 +207,9 @@ public final class StoryGenerator {
         ledger.record(purpose, response);
         List<String> errors = new ArrayList<>();
         Story story = null;
+        List<CharacterDirector.Wish> wishes = new ArrayList<>();
         try {
-            story = StoryJson.parse(stripCodeFence(response.text()));
+            story = StoryJson.parse(splitWishes(stripCodeFence(response.text()), wishes));
         } catch (JsonFormatException e) {
             errors.add("Kein gültiges JSON im Story-Format: " + e.getMessage());
         } catch (StoryValidationException e) {
@@ -198,7 +217,16 @@ public final class StoryGenerator {
         }
         if (story != null) {
             errors.addAll(structureErrors(story));
-            errors.addAll(checker.errors(story));
+            if (director != null && errors.isEmpty()) {
+                CharacterDirector.Casting casting = director.cast(story, wishes, listener, token);
+                errors.addAll(casting.errors());
+                story = casting.story();
+            } else if (director == null && !wishes.isEmpty()) {
+                errors.add("Neue Figuren sind nicht möglich; bitte nur vorhandene Presets verwenden.");
+            }
+            if (errors.isEmpty()) {
+                errors.addAll(checker.errors(story));
+            }
         }
         return errors.isEmpty() ? new Attempt(story, response.text(), List.of())
                 : new Attempt(null, response.text(), List.copyOf(errors));
@@ -241,6 +269,29 @@ public final class StoryGenerator {
         return errors;
     }
 
+    /**
+     * Trennt die Wünsche nach neuen Figuren ({@code newCharacters}) vom Story-JSON.
+     *
+     * @return Story-JSON ohne {@code newCharacters}
+     */
+    static String splitWishes(String json, List<CharacterDirector.Wish> wishes) {
+        com.fasterxml.jackson.databind.JsonNode root;
+        try {
+            root = AcfJson.mapper().readTree(json);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            return json;
+        }
+        if (root instanceof com.fasterxml.jackson.databind.node.ObjectNode object && object.has("newCharacters")) {
+            for (com.fasterxml.jackson.databind.JsonNode wish : object.get("newCharacters")) {
+                wishes.add(new CharacterDirector.Wish(wish.path("castId").asText(null), null,
+                        wish.path("description").asText("")));
+            }
+            object.remove("newCharacters");
+            return object.toString();
+        }
+        return json;
+    }
+
     /** Entfernt einen Markdown-Codeblock um das JSON, falls das Modell trotz Schema einen liefert. */
     static String stripCodeFence(String text) {
         String trimmed = text.strip();
@@ -260,6 +311,6 @@ public final class StoryGenerator {
     }
 
     StoryCatalog catalog() {
-        return catalog;
+        return currentCatalog();
     }
 }

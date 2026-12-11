@@ -17,6 +17,10 @@ final class StoryPrompts {
     }
 
     static String system(StoryCatalog catalog) {
+        return system(catalog, false);
+    }
+
+    static String system(StoryCatalog catalog, boolean allowNew) {
         return """
                 Du bist Drehbuchautor für kurze, animierte 2D-Cartoon-Videos im Hochformat (9:16) für \
                 Social Media. Du schreibst deutsche Dialoge, die eine Sprachausgabe vorliest; jede \
@@ -32,9 +36,9 @@ final class StoryPrompts {
                 "abschluss". Eine Szene gehört zu genau einem Abschnitt; ein Abschnitt darf mehrere \
                 Szenen haben. Insgesamt 8 bis 10 Szenen.
 
-                FIGUREN (nur diese Presets gibt es; "preset" muss eines davon sein):
+                FIGUREN (vorhandene Presets; "preset" muss eines davon sein):
                 %s
-                Verwende als "id" der Figur die Preset-Kennung. Höchstens zwei Figuren pro Szene.
+                %s Höchstens zwei Figuren pro Szene.
 
                 HINTERGRÜNDE ("background"):
                 %s
@@ -53,9 +57,16 @@ final class StoryPrompts {
                 Emojis, keine Lautschrift, Zahlen möglichst als Wort.
                 - Pausen ("pauseBefore", "pauseAfter") nur sparsam, jeweils höchstens 2 Sekunden.
                 - Familienfreundlich, keine realen Personen, keine Marken.
-                """.formatted(beats(), options(catalog.characters()), options(catalog.backgrounds()),
+                """.formatted(beats(), options(catalog.characters()), allowNew ? NEW_FIGURES
+                : "Verwende als \"id\" der Figur die Preset-Kennung.", options(catalog.backgrounds()),
                 options(catalog.props()));
     }
+
+    private static final String NEW_FIGURES = ("Bevorzuge vorhandene Figuren. Braucht die Geschichte eine Figur, "
+            + "die es nicht gibt (z. B. eine Oma, ein Kind, eine Lehrerin), setze bei ihr \"preset\": \"%s\" und "
+            + "beschreibe sie in \"newCharacters\" (castId = ihre \"id\"; Aussehen, Alter, Rolle, "
+            + "Persönlichkeit). Höchstens %d neue Figuren. Die \"id\" einer Figur ist klein geschrieben, z. B. "
+            + "\"oma\".").formatted(CharacterDirector.NEW, CharacterDirector.MAX_NEW);
 
     static String draft(String topic, String genre, LengthTarget target, List<String> avoidTopics) {
         String prompt = """

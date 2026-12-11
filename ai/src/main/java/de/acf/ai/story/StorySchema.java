@@ -26,10 +26,22 @@ public final class StorySchema {
     }
 
     public static Map<String, Object> build(StoryCatalog catalog) {
+        return build(catalog, false);
+    }
+
+    /**
+     * @param allowNew neue Figuren erlaubt: {@code "preset": "neu"} plus Beschreibung in {@code newCharacters}
+     */
+    public static Map<String, Object> build(StoryCatalog catalog, boolean allowNew) {
+        List<String> presets = new java.util.ArrayList<>(catalog.characterIds());
+        if (allowNew) {
+            presets.add(CharacterDirector.NEW);
+        }
         Map<String, Object> cast = object(props(
                 "id", string("Kennung der Figur in dieser Story, klein, z. B. \"max\""),
                 "name", string("Anzeigename"),
-                "preset", enumOf("Aussehen und Stimme", catalog.characterIds())),
+                "preset", enumOf(allowNew ? "Aussehen und Stimme; \"neu\" = neue Figur (Beschreibung in "
+                        + "newCharacters)" : "Aussehen und Stimme", presets)),
                 "id", "name", "preset");
 
         Map<String, Object> placement = object(props(
@@ -66,7 +78,11 @@ public final class StorySchema {
                 "pauseAfter", number("Pause nach der letzten Zeile in Sekunden, 0 bis 2 (optional)")),
                 "number", "beat", "title", "background", "camera", "characters", "lines");
 
-        return object(props(
+        Map<String, Object> wish = object(props(
+                "castId", string("Kennung der Figur aus 'characters' mit preset \"neu\""),
+                "description", string("Aussehen, Alter, Rolle und Persönlichkeit in einem Satz")),
+                "castId", "description");
+        Map<String, Object> root = object(props(
                 "schemaVersion", Map.of("type", "integer", "enum", List.of(Story.CURRENT_SCHEMA_VERSION)),
                 "id", string("technische Kennung, klein mit Bindestrichen"),
                 "title", string("Titel des Videos"),
@@ -76,6 +92,13 @@ public final class StorySchema {
                 "characters", array(cast, "mitspielende Figuren"),
                 "scenes", array(scene, "Szenen in Abspielreihenfolge")),
                 "schemaVersion", "id", "title", "language", "genre", "logline", "characters", "scenes");
+        if (allowNew) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> properties = (Map<String, Object>) root.get("properties");
+            properties.put("newCharacters", array(wish, "nur für Figuren mit preset \"neu\", höchstens "
+                    + CharacterDirector.MAX_NEW));
+        }
+        return root;
     }
 
     /** JSON-Schreibweise der Aufzählungswerte, wie sie {@link AcfJson} liest und schreibt. */

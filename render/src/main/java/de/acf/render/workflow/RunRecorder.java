@@ -1,6 +1,7 @@
 package de.acf.render.workflow;
 
 import de.acf.ai.cost.CostLedger;
+import de.acf.core.character.CharacterLibrary;
 import de.acf.core.json.StoryJson;
 import de.acf.core.story.Story;
 import de.acf.persistence.ApiCallRepository;
@@ -61,9 +62,11 @@ final class RunRecorder {
         journal.step(name);
     }
 
-    long saveStory(StorySource source, String topic, Story story, Double measuredSeconds) {
+    /** Speichert die Story samt der Version jeder verwendeten Figur. */
+    long saveStory(StorySource source, String topic, Story story, Double measuredSeconds, CharacterLibrary library) {
         return new StoryRepository(db).save(projectId, journal.runId(), source, topic, story,
-                StoryJson.toJson(story), measuredSeconds, clock.instant());
+                StoryJson.toJson(story), measuredSeconds, clock.instant(),
+                preset -> library.find(preset).map(p -> p.presetVersion()).orElse(null));
     }
 
     /** Speichert einen KI-Aufruf (nur Verbrauch und Kosten, keine Inhalte). */

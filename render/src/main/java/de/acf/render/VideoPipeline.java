@@ -17,8 +17,8 @@ import de.acf.audio.piper.PiperTts;
 import de.acf.audio.piper.PiperVoice;
 import de.acf.audio.piper.PiperVoiceCatalog;
 import de.acf.core.AcfException;
+import de.acf.core.character.CharacterLibrary;
 import de.acf.core.character.CharacterPreset;
-import de.acf.core.character.CharacterPresets;
 import de.acf.core.json.JsonFormatException;
 import de.acf.core.json.StoryJson;
 import de.acf.core.story.CastMember;
@@ -143,11 +143,17 @@ public final class VideoPipeline {
     }
 
     private final ToolPaths tools;
+    private final CharacterLibrary library;
     private final Ffmpeg ffmpeg;
     private final Ffprobe ffprobe;
     private final PiperTts piper;
 
-    public VideoPipeline(ToolPaths tools) {
+    /**
+     * @param tools   FFmpeg, FFprobe, Piper und Stimmen
+     * @param library verfügbare Figuren (mitgelieferte und eigene)
+     */
+    public VideoPipeline(ToolPaths tools, CharacterLibrary library) {
+        this.library = library;
         this.tools = tools;
         this.ffmpeg = new Ffmpeg(tools.ffmpeg());
         this.ffprobe = new Ffprobe(tools.ffprobe());
@@ -163,7 +169,7 @@ public final class VideoPipeline {
     public Result run(Path storyFile, Path outDir, Settings settings, Listener listener, CancellationToken token) {
         long started = System.nanoTime();
         listener.progress(Step.CHECK, 0, 1);
-        Story story = checkStory(storyFile);
+        Story story = checkStory(storyFile, library);
         Path work = outDir.resolve("work");
         createDirectories(outDir, work, work.resolve("tts"), work.resolve("audio"));
         PiperVoiceCatalog catalog = new PiperVoiceCatalog(tools.voices(), work);
@@ -254,9 +260,9 @@ public final class VideoPipeline {
      * @throws JsonFormatException      bei ungültigem JSON oder fehlender Datei
      * @throws StoryValidationException mit allen gefundenen Fehlern
      */
-    public static Story checkStory(Path storyFile) {
+    public static Story checkStory(Path storyFile, CharacterLibrary library) {
         Story story = StoryJson.read(storyFile);
-        List<String> errors = renderErrors(story);
+        List<String> errors = renderErrors(story, library);
         if (!errors.isEmpty()) {
             throw new StoryValidationException(errors);
         }
@@ -267,11 +273,11 @@ public final class VideoPipeline {
      * Prüft, ob eine (bereits formal gültige) Story darstellbar ist: Hintergründe, Elemente
      * und Character-Presets müssen existieren.
      */
-    public static List<String> renderErrors(Story story) {
+    public static List<String> renderErrors(Story story, CharacterLibrary library) {
         List<String> errors = new ArrayList<>(Stage.check(story));
         for (CastMember member : story.characters()) {
             try {
-                Rigs.create(CharacterPresets.builtIn(member.preset()));
+                Rigs.create(library.get(member.preset()));
             } catch (AcfException e) {
                 errors.add("Figur '" + member.id() + "': " + e.getMessage());
             }
@@ -287,7 +293,7 @@ public final class VideoPipeline {
      * @return Länge in Sekunden laut Zeitplan
      */
     public double measureSpeech(Story story, Path outDir, Listener listener, CancellationToken token) {
-        List<String> errors = renderErrors(story);
+        List<String> errors = renderErrors(story, library);
         if (!errors.isEmpty()) {
             throw new StoryValidationException(errors);
         }
@@ -303,7 +309,7 @@ public final class VideoPipeline {
         Map<String, CharacterPreset> presets = new LinkedHashMap<>();
         Map<String, PiperVoice> voices = new LinkedHashMap<>();
         for (CastMember member : story.characters()) {
-            CharacterPreset preset = CharacterPresets.builtIn(member.preset());
+            CharacterPreset preset = library.get(member.preset());
             presets.put(member.id(), preset);
             try {
                 voices.put(member.id(), catalog.resolve(preset.voice(), story.language()));
@@ -420,6 +426,11 @@ public final class VideoPipeline {
                 .append('\n');
         out.append("Story:      ").append(story.title()).append(" (").append(storyFile.getFileName()).append(")\n");
         out.append("Video:      ").append(video.getFileName()).append('\n');
+        out.append("Figuren:    ");
+        List<String> figures = new ArrayList<>();
+        cast.presets.forEach((id, preset) -> figures.add(preset.name() + " (" + preset.id() + ", Version "
+                + preset.presetVersion() + ")"));
+        out.append(String.join(", ", figures)).append('\n');
         out.append("Stimmen:    ");
         List<String> voiceInfo = new ArrayList<>();
         cast.voices.forEach((id, v) -> voiceInfo.add(cast.presets.get(id).name() + " = " + v.model().getFileName()));

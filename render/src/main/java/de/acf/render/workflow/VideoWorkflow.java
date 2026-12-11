@@ -5,15 +5,19 @@ import de.acf.ai.anthropic.AnthropicSettings;
 import de.acf.ai.anthropic.AnthropicTextProvider;
 import de.acf.ai.cost.CostLedger;
 import de.acf.ai.cost.PriceTable;
+import de.acf.ai.story.CharacterDirector;
 import de.acf.ai.story.LengthTarget;
 import de.acf.ai.story.StoryGenerator;
 import de.acf.audio.ToolPaths;
+import de.acf.audio.piper.PiperVoiceCatalog;
 import de.acf.core.AcfException;
+import de.acf.core.character.CharacterLibrary;
 import de.acf.core.json.JsonFormatException;
 import de.acf.core.json.StoryJson;
 import de.acf.core.story.StoryValidationException;
 import de.acf.core.task.CancellationToken;
 import de.acf.core.task.CancelledException;
+import de.acf.persistence.CharacterPresetRepository;
 import de.acf.persistence.Database;
 import de.acf.persistence.PersistenceException;
 import de.acf.persistence.RunKind;
@@ -205,22 +209,29 @@ public final class VideoWorkflow {
         } catch (IllegalArgumentException e) {
             return new Result(Outcome.INPUT_ERROR, e.getMessage(), null, null, null, null, null, null, null);
         }
+        if (request.source() == Source.AI && ai == null) {
+            return new Result(Outcome.AI_ERROR, "Kein Anthropic-API-Schlüssel hinterlegt.", null, null, null,
+                    null, null, null, null);
+        }
+        CharacterLibrary library;
+        try {
+            library = new CharacterPresetRepository(db).library();
+        } catch (AcfException e) {
+            return new Result(Outcome.FAILED, "Figuren konnten nicht geladen werden: " + e.getMessage(), null, null,
+                    null, null, null, null, null);
+        }
         return switch (request.source()) {
-            case AI -> {
-                if (ai == null) {
-                    yield new Result(Outcome.AI_ERROR, "Kein Anthropic-API-Schlüssel hinterlegt.", null, null, null,
-                            null, null, null, null);
-                }
-                yield generate(request, ai, listener, token);
-            }
-            case FILE -> renderFile(request, request.storyFile(), StorySource.FILE, RunKind.FILE, listener, token);
-            case SAMPLE -> renderFile(request, SAMPLE_STORY, StorySource.SAMPLE, RunKind.TOPIC, listener, token);
+            case AI -> generate(request, ai, library, listener, token);
+            case FILE -> renderFile(request, request.storyFile(), StorySource.FILE, RunKind.FILE, library, listener,
+                    token);
+            case SAMPLE -> renderFile(request, SAMPLE_STORY, StorySource.SAMPLE, RunKind.TOPIC, library, listener,
+                    token);
         };
     }
 
     /** Story-Datei bzw. Beispielgeschichte rendern. */
-    private Result renderFile(Request request, Path storyFile, StorySource source, RunKind kind, Listener listener,
-                              CancellationToken token) {
+    private Result renderFile(Request request, Path storyFile, StorySource source, RunKind kind,
+                              CharacterLibrary library, Listener listener, CancellationToken token) {
         RunRecorder recorder;
         try {
             recorder = source == StorySource.SAMPLE
@@ -240,18 +251,20 @@ public final class VideoWorkflow {
             if (source == StorySource.SAMPLE) {
                 recorder.step("Beispielgeschichte laden (lokaler Test ohne KI-Anbieter)");
             }
-            storyId = recorder.saveStory(source, null, VideoPipeline.checkStory(storyFile), null);
+            storyId = recorder.saveStory(source, null, VideoPipeline.checkStory(storyFile, library), null, library);
         } catch (StoryValidationException | JsonFormatException e) {
             return finish(recorder, Outcome.INPUT_ERROR, "Story-Datei: " + e.getMessage(), null, null, null, null,
                     storyFile, null);
         } catch (AcfException e) {
             return finish(recorder, Outcome.FAILED, e.getMessage(), null, null, null, null, storyFile, null);
         }
-        return render(recorder, request, storyFile, storyId, request.settings(), null, null, listener, token);
+        return render(recorder, request, storyFile, storyId, request.settings(), null, null, library, listener,
+                token);
     }
 
     /** Story mit Claude erzeugen, dann rendern. */
-    private Result generate(Request request, AiConfig ai, Listener listener, CancellationToken token) {
+    private Result generate(Request request, AiConfig ai, CharacterLibrary library, Listener listener,
+                            CancellationToken token) {
         TopicCheck topics = new TopicCheck(new StoryRepository(db));
         List<TopicCheck.Match> matches;
         List<String> avoid;
@@ -290,13 +303,18 @@ public final class VideoWorkflow {
         Path storyFile = request.outputDir().resolve("story.json");
         StoryGenerator.Result generated;
         long storyId;
+        CharacterDirector director;
         try (AnthropicTextProvider provider = new AnthropicTextProvider(ai.settings())) {
             Files.createDirectories(request.outputDir());
-            VideoPipeline pipeline = new VideoPipeline(tools);
-            StoryGenerator generator = new StoryGenerator(provider, ledger, StoryCatalogs.available(),
-                    VideoPipeline::renderErrors);
+            CharacterPresetRepository presets = new CharacterPresetRepository(db);
+            director = new CharacterDirector(provider, ledger, library,
+                    new PiperVoiceCatalog(tools.voices(), request.outputDir()).names("de"),
+                    preset -> presets.save(preset, CharacterPresetRepository.Origin.AI, clock.instant()));
+            StoryGenerator generator = new StoryGenerator(provider, ledger, StoryCatalogs.available(library),
+                    story -> VideoPipeline.renderErrors(story, director.library()), director);
             generated = generator.generate(storyRequest,
-                    (story, t) -> pipeline.measureSpeech(story, request.outputDir(), speech(listener), t),
+                    (story, t) -> new VideoPipeline(tools, director.library()).measureSpeech(story,
+                            request.outputDir(), speech(listener), t),
                     new StoryGenerator.Listener() {
                         @Override
                         public void step(String label) {
@@ -311,7 +329,7 @@ public final class VideoWorkflow {
                     }, token);
             Files.writeString(storyFile, StoryJson.toJson(generated.story()) + "\n", StandardCharsets.UTF_8);
             storyId = recorder.saveStory(StorySource.AI, request.topic(), generated.story(),
-                    generated.measuredSeconds());
+                    generated.measuredSeconds(), director.library());
         } catch (CancelledException e) {
             return aiStopped(recorder, ledger, request, listener, Outcome.CANCELLED, "Abgebrochen", matches);
         } catch (AiException e) {
@@ -335,7 +353,7 @@ public final class VideoWorkflow {
         String detail = "Skript erzeugt mit Anthropic Claude (" + ai.settings().model() + ") aus dem Thema \""
                 + shorten(request.topic().strip()) + "\"; Sprachausgabe offline mit Piper.";
         Result result = render(recorder, request, storyFile, storyId, request.settings().withLabel(AI_LABEL, detail),
-                ledger, generated, listener, token);
+                ledger, generated, director.library(), listener, token);
         return amend(result, matches, costWarning);
     }
 
@@ -350,10 +368,10 @@ public final class VideoWorkflow {
 
     private Result render(RunRecorder recorder, Request request, Path storyFile, long storyId,
                           VideoPipeline.Settings settings, CostLedger ledger, StoryGenerator.Result story,
-                          Listener listener, CancellationToken token) {
+                          CharacterLibrary library, Listener listener, CancellationToken token) {
         listener.renderStarting(storyFile);
         try {
-            VideoPipeline.Result video = new VideoPipeline(tools).run(storyFile, request.outputDir(), settings,
+            VideoPipeline.Result video = new VideoPipeline(tools, library).run(storyFile, request.outputDir(), settings,
                     recorder.track(listener), token);
             return video.qa().passed()
                     ? finish(recorder, Outcome.SUCCEEDED, null, video, storyId, ledger, story, storyFile,

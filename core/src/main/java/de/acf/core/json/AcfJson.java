@@ -134,6 +134,11 @@ public final class AcfJson {
         registerEnum(enums, CameraMove.class);
         registerEnum(enums, Entrance.class);
         registerEnum(enums, StoryBeat.class);
+        registerEnum(enums, de.acf.core.character.BodyType.class);
+        registerEnum(enums, de.acf.core.character.AgeGroup.class);
+        registerEnum(enums, de.acf.core.character.HairStyle.class);
+        registerEnum(enums, de.acf.core.character.TopStyle.class);
+        registerEnum(enums, de.acf.core.character.BottomStyle.class);
         return JsonMapper.builder()
                 .addModule(enums)
                 .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)

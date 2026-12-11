@@ -204,4 +204,84 @@ class VideoWorkflowTest {
                 });
         assertThat(listener.events).isEmpty();
     }
+
+    @Test
+    void customFigureFromTheDatabaseIsRenderedAndItsVersionRecorded() throws Exception {
+        ToolPaths tools = tools();
+        de.acf.core.character.CharacterPreset lena = de.acf.core.character.CharacterPresets.builtIn("max")
+                .copyAs("lena", "Lena");
+        new de.acf.persistence.CharacterPresetRepository(db).save(lena,
+                de.acf.persistence.CharacterPresetRepository.Origin.STUDIO, Instant.now());
+        Path story = Files.writeString(dir.resolve("lena.json"), SHORT_STORY.replace("\"preset\": \"max\"",
+                "\"preset\": \"lena\""));
+
+        VideoWorkflow.Result result = new VideoWorkflow(db, tools, Clock.systemUTC())
+                .run(request(VideoWorkflow.Source.FILE, null, story), null, new Recording(), new CancellationToken());
+
+        assertThat(result.outcome()).as(result.error()).isEqualTo(VideoWorkflow.Outcome.QA_FAILED);
+        assertThat(Files.readString(result.video().report())).contains("Figuren:    Lena (lena, Version 1)");
+        long storyId = new StoryRepository(db).forRun(result.runId()).get(0).id();
+        assertThat(new StoryRepository(db).characters(storyId)).singleElement().satisfies(c -> {
+            assertThat(c.preset()).isEqualTo("lena");
+            assertThat(c.presetVersion()).isEqualTo(1);
+        });
+    }
+
+    @Test
+    void storyFileWithAnUnknownFigureIsRejectedClearly() throws Exception {
+        Path story = Files.writeString(dir.resolve("otto.json"), SHORT_STORY.replace("\"preset\": \"max\"",
+                "\"preset\": \"otto\""));
+        VideoWorkflow.Result result = new VideoWorkflow(db, null, Clock.systemUTC())
+                .run(request(VideoWorkflow.Source.FILE, null, story), null, new Recording(), new CancellationToken());
+        assertThat(result.outcome()).isEqualTo(VideoWorkflow.Outcome.INPUT_ERROR);
+        assertThat(result.error()).contains("Die Figur 'otto' gibt es nicht");
+    }
+
+    @Test
+    void aiStoryCanOrderANewFigureWhichIsSavedForLaterVideos() throws Exception {
+        ToolPaths tools = tools();
+        String story = de.acf.ai.testing.TestStories.valid("Omas Roboter", 1)
+                .replace("{\"id\":\"nova\",\"name\":\"NOVA\",\"preset\":\"nova\"}",
+                        "{\"id\":\"nova\",\"name\":\"Oma Hilde\",\"preset\":\"neu\"}").strip();
+        String draft = story.substring(0, story.length() - 1) + ",\"newCharacters\":[{\"castId\":\"nova\","
+                + "\"description\":\"ältere Dame mit Dutt\"}]}";
+        String design = """
+                {"figures":[{"castId":"nova","name":"Oma Hilde","description":"Ältere Dame","personality":"streng",
+                  "body":"sturdy","age":"senior","hairStyle":"bun","top":"sweater","bottom":"skirt","voice":"kerstin",
+                  "colors":{"skin":"#F1C7A8","hair":"#C9C9C9","top":"#8E44AD","bottom":"#34495E","shoes":"#5D4037",
+                            "eyes":"#3B6EA5"}}]}
+                """;
+        String revised = de.acf.ai.testing.TestStories.valid("Omas Roboter", 1)
+                .replace("{\"id\":\"nova\",\"name\":\"NOVA\",\"preset\":\"nova\"}",
+                        "{\"id\":\"nova\",\"name\":\"Oma Hilde\",\"preset\":\"oma-hilde\"}");
+        CancellationToken token = new CancellationToken();
+        Recording listener = new Recording() {
+            @Override
+            public synchronized void renderStarting(Path storyFile) {
+                token.cancel();
+            }
+        };
+        try (MockAnthropicServer server = new MockAnthropicServer()) {
+            server.replyMessage(draft, "end_turn", 3000, 2000);
+            server.replyMessage(design, "end_turn", 800, 300);
+            server.replyMessage(revised, "end_turn", 3000, 2000);
+            server.replyMessage(revised, "end_turn", 3000, 2000);
+            VideoWorkflow.AiConfig ai = new VideoWorkflow.AiConfig(
+                    new AnthropicSettings("sk-ant-test-abcdefghijklmnop", server.baseUrl(), "claude-opus-5-5",
+                            Duration.ofSeconds(5), 0, "medium"),
+                    new PriceTable("USD", "test", "2026-12-11", null, Map.of()));
+            VideoWorkflow.Result result = new VideoWorkflow(db, tools, Clock.systemUTC())
+                    .run(new VideoWorkflow.Request(VideoWorkflow.Source.AI, ProjectRepository.DEFAULT,
+                            "Oma bekommt einen Roboter", "comedy", 60, null, dir.resolve("ki"),
+                            VideoPipeline.Settings.defaults(), TopicCheck.DEFAULT_THRESHOLD, false, 0), ai, listener,
+                            token);
+
+            assertThat(result.outcome()).as(result.error()).isEqualTo(VideoWorkflow.Outcome.CANCELLED);
+            assertThat(server.requests()).hasSize(4);
+        }
+        var stored = new de.acf.persistence.CharacterPresetRepository(db).find("oma-hilde").orElseThrow();
+        assertThat(stored.origin()).isEqualTo(de.acf.persistence.CharacterPresetRepository.Origin.AI);
+        assertThat(stored.preset().voice()).isEqualTo("kerstin");
+        assertThat(Files.readString(dir.resolve("ki/story.json"))).contains("\"preset\" : \"oma-hilde\"");
+    }
 }

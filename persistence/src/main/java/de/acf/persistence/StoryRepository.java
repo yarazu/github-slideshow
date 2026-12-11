@@ -21,7 +21,7 @@ public final class StoryRepository {
     }
 
     /** Eine Figur in einer Story: Rolle (Kennung in der Story), Anzeigename und Preset. */
-    public record CharacterUse(String roleId, String displayName, String preset) {
+    public record CharacterUse(String roleId, String displayName, String preset, Integer presetVersion) {
     }
 
     /** Ein bereits mit KI umgesetztes Thema. */
@@ -46,6 +46,16 @@ public final class StoryRepository {
      */
     public long save(long projectId, Long runId, StorySource source, String topic, Story story, String json,
                      Double measuredSeconds, Instant now) {
+        return save(projectId, runId, source, topic, story, json, measuredSeconds, now, preset -> null);
+    }
+
+    /**
+     * Wie oben; {@code presetVersions} liefert die verwendete Version jeder Figur
+     * ({@code null}, wenn unbekannt).
+     */
+    public long save(long projectId, Long runId, StorySource source, String topic, Story story, String json,
+                     Double measuredSeconds, Instant now,
+                     java.util.function.Function<String, Integer> presetVersions) {
         String cleanTopic = topic == null || topic.isBlank() ? null : topic.strip();
         return db.transaction(() -> {
             long id = db.insert("""
@@ -69,8 +79,9 @@ public final class StoryRepository {
                                 member.preset())
                         .orElseGet(() -> db.insert("INSERT INTO characters (preset, first_used_at) VALUES (?, ?)",
                                 member.preset(), now));
-                db.insert("INSERT INTO story_characters (story_id, character_id, role_id, display_name) "
-                        + "VALUES (?, ?, ?, ?)", id, characterId, member.id(), member.name());
+                db.insert("INSERT INTO story_characters (story_id, character_id, role_id, display_name, "
+                                + "preset_version) VALUES (?, ?, ?, ?, ?)", id, characterId, member.id(), member.name(),
+                        presetVersions.apply(member.preset()));
             }
             return id;
         });
@@ -91,9 +102,10 @@ public final class StoryRepository {
 
     public List<CharacterUse> characters(long storyId) {
         return db.query("""
-                SELECT sc.role_id, sc.display_name, c.preset FROM story_characters sc
+                SELECT sc.role_id, sc.display_name, c.preset, sc.preset_version FROM story_characters sc
                 JOIN characters c ON c.id = sc.character_id WHERE sc.story_id = ? ORDER BY sc.role_id""",
-                rs -> new CharacterUse(rs.getString(1), rs.getString(2), rs.getString(3)), storyId);
+                rs -> new CharacterUse(rs.getString(1), rs.getString(2), rs.getString(3),
+                        (Integer) rs.getObject(4)), storyId);
     }
 
     /** Alle mit KI umgesetzten Themen, die neuesten zuerst. */

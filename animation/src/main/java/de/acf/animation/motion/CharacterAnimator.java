@@ -5,7 +5,6 @@ import de.acf.animation.keyframe.Track;
 import de.acf.animation.pose.Channel;
 import de.acf.animation.pose.Pose;
 import de.acf.animation.rig.CharacterRig;
-import de.acf.animation.rig.HumanRig;
 import de.acf.core.story.Action;
 import de.acf.core.story.Emotion;
 import de.acf.core.story.Entrance;
@@ -79,7 +78,7 @@ public final class CharacterAnimator {
                 + id.hashCode());
         this.phase = random.nextDouble() * 2 * Math.PI;
         this.blinks = BlinkSchedule.generate(random.nextLong(), timing.duration() + 1);
-        this.stride = 2 * HumanRig.LEG_LENGTH * Math.sin(Math.toRadians(WALK_SWING)) * rig.scale();
+        this.stride = 2 * rig.legLength() * Math.sin(Math.toRadians(WALK_SWING)) * rig.scale();
 
         List<LineTiming> own = timing.lines().stream().filter(l -> l.speaker().equals(id)).toList();
         this.face = buildFace(placement, own, timing);
@@ -332,7 +331,7 @@ public final class CharacterAnimator {
             p.add(Channel.KNEE_L, dir * 28 * liftL);
             p.add(Channel.KNEE_R, -dir * 28 * liftR);
             // Körper senkt sich, wenn die Beine gespreizt sind, damit das Standbein den Boden berührt.
-            p.add(Channel.LIFT, HumanRig.LEG_LENGTH * (1 - Math.cos(Math.toRadians(WALK_SWING * Math.abs(s))))
+            p.add(Channel.LIFT, rig.legLength() * (1 - Math.cos(Math.toRadians(WALK_SWING * Math.abs(s))))
                     * weight);
             double arm = ARM_SWING * s * weight;
             p.add(Channel.SHOULDER_L, -dir * -arm);
