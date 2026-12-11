@@ -18,7 +18,9 @@ import de.acf.audio.piper.PiperVoice;
 import de.acf.audio.piper.PiperVoiceCatalog;
 import de.acf.core.AcfException;
 import de.acf.core.character.CharacterLibrary;
+import de.acf.animation.style.StyleProfile;
 import de.acf.core.direction.SceneDirector;
+import de.acf.core.story.AnimationStyle;
 import de.acf.core.character.CharacterPreset;
 import de.acf.core.json.JsonFormatException;
 import de.acf.core.json.StoryJson;
@@ -126,7 +128,13 @@ public final class VideoPipeline {
      * @param label   Herkunftshinweis im Bild und in den Metadaten (Standard {@link #OFFLINE_NOTE})
      * @param detail  ausführlicher Herkunftshinweis für den QA-Bericht
      */
-    public record Settings(int threads, int crf, String preset, long seed, String label, String detail) {
+    public record Settings(int threads, int crf, String preset, long seed, String label, String detail,
+                           AnimationStyle style) {
+
+        /** Ohne Stilvorgabe (es gilt der Stil der Story). */
+        public Settings(int threads, int crf, String preset, long seed, String label, String detail) {
+            this(threads, crf, preset, seed, label, detail, null);
+        }
 
         public static Settings defaults() {
             return new Settings(Math.max(1, Runtime.getRuntime().availableProcessors() - 1),
@@ -134,7 +142,12 @@ public final class VideoPipeline {
         }
 
         public Settings withLabel(String newLabel, String newDetail) {
-            return new Settings(threads, crf, preset, seed, newLabel, newDetail);
+            return new Settings(threads, crf, preset, seed, newLabel, newDetail, style);
+        }
+
+        /** Mit Zeichenstil ({@code null} = Stil der Story). */
+        public Settings withStyle(AnimationStyle newStyle) {
+            return new Settings(threads, crf, preset, seed, label, detail, newStyle);
         }
     }
 
@@ -210,9 +223,12 @@ public final class VideoPipeline {
         Path srt = outDir.resolve("video.srt");
         SrtWriter.write(srt, subtitles.cues());
 
+        AnimationStyle style = settings.style() != null ? settings.style() : story.styleOrDefault();
+        StyleProfile profile = StyleProfile.of(style);
+        listener.info("Zeichenstil: " + style.label() + ".");
         Map<String, CharacterRig> rigs = new HashMap<>();
-        cast.presets.forEach((id, preset) -> rigs.put(id, Rigs.create(preset)));
-        Stage stage = Stage.build(timeline, rigs, clips, settings.seed());
+        cast.presets.forEach((id, preset) -> rigs.put(id, Rigs.create(preset, profile)));
+        Stage stage = Stage.build(timeline, rigs, clips, settings.seed(), profile);
         SubtitleRenderer subtitleRenderer = new SubtitleRenderer(subtitles);
 
         Path video = outDir.resolve("video.mp4");
@@ -428,6 +444,8 @@ public final class VideoPipeline {
                 .append('\n');
         out.append("Story:      ").append(story.title()).append(" (").append(storyFile.getFileName()).append(")\n");
         out.append("Video:      ").append(video.getFileName()).append('\n');
+        out.append("Stil:       ").append((settings.style() != null ? settings.style() : story.styleOrDefault())
+                .label()).append('\n');
         out.append("Figuren:    ");
         List<String> figures = new ArrayList<>();
         cast.presets.forEach((id, preset) -> figures.add(preset.name() + " (" + preset.id() + ", Version "

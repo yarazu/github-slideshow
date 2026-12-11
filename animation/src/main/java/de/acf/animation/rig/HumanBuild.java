@@ -28,6 +28,10 @@ record HumanBuild(
     }
 
     static HumanBuild of(CharacterPreset preset) {
+        return of(preset, 1);
+    }
+
+    static HumanBuild of(CharacterPreset preset, double shading) {
         // Erwachsene, normale Statur (Maße der Figur Max aus Meilenstein 1)
         double hipHeight = 352;
         double hipSpread = 46;
@@ -93,18 +97,19 @@ record HumanBuild(
         // Hüfte so hoch, dass die Schuhsohle genau auf dem Boden steht.
         hipHeight = thigh + shin + 10 + 30 * shoe;
         return new HumanBuild(hipHeight, hipSpread, thigh, shin, legWidth, neckBase, shoulderX, shoulderY,
-                upperArm, forearm, armWidth, hand, torsoW, torsoH, belly, head, hunch, shoe, colors(preset));
+                upperArm, forearm, armWidth, hand, torsoW, torsoH, belly, head, hunch, shoe, colors(preset, shading));
     }
 
-    private static Colors colors(CharacterPreset preset) {
+    private static Colors colors(CharacterPreset preset, double shading) {
         Color skin = Draw.hex(preset.color("skin"));
         Color hair = Draw.hex(preset.color("hair"));
         Color top = Draw.hex(preset.color("top"));
         Color bottom = Draw.hex(preset.color("bottom"));
         Color shoes = Draw.hex(preset.color("shoes"));
-        return new Colors(Draw.hex(preset.color("outline")), skin, multiply(skin, 0.93, 0.85, 0.80), hair,
-                multiply(hair, 0.73, 0.71, 0.68), top, multiply(top, 0.8, 0.8, 0.82), accent(top), bottom,
-                multiply(bottom, 0.72, 0.72, 0.72), shoes, multiply(shoes, 0.82, 0.83, 0.86), Color.WHITE,
+        return new Colors(Draw.hex(preset.color("outline")), skin, shade(skin, shading, 0.93, 0.85, 0.80), hair,
+                shade(hair, shading, 0.73, 0.71, 0.68), top, shade(top, shading, 0.8, 0.8, 0.82), accent(top),
+                bottom, shade(bottom, shading, 0.72, 0.72, 0.72), shoes, shade(shoes, shading, 0.82, 0.83, 0.86),
+                Color.WHITE,
                 Draw.hex(preset.color("eyes")), new Color(0x6B1F2E), new Color(0xEE7A8A), Color.WHITE,
                 new Color(0xFF8F8F));
     }
@@ -115,9 +120,17 @@ record HumanBuild(
         return luminance > 0.6 ? Draw.mix(top, new Color(0x2A2C3A), 0.45) : Draw.mix(top, Color.WHITE, 0.6);
     }
 
+    /** Schattenfarbe; {@code strength} 0 = gleich der Grundfarbe (flach), 1 = normal, mehr = dunkler. */
+    static Color shade(Color c, double strength, double r, double g, double b) {
+        return multiply(c, 1 - (1 - r) * strength, 1 - (1 - g) * strength, 1 - (1 - b) * strength);
+    }
+
     private static Color multiply(Color c, double r, double g, double b) {
-        return new Color((int) Math.round(c.getRed() * r), (int) Math.round(c.getGreen() * g),
-                (int) Math.round(c.getBlue() * b));
+        return new Color(clamp(c.getRed() * r), clamp(c.getGreen() * g), clamp(c.getBlue() * b));
+    }
+
+    private static int clamp(double v) {
+        return (int) Math.max(0, Math.min(255, Math.round(v)));
     }
 
     /** Abstand Fußsohle bis Gesichtsmitte. */

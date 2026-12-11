@@ -49,9 +49,16 @@ public final class HumanRig implements CharacterRig {
     private final boolean senior;
 
     public HumanRig(CharacterPreset preset) {
+        this(preset, 1);
+    }
+
+    /**
+     * @param shading Stärke der Schattierung (0 = flach, 1 = normal, &gt; 1 = kräftiger)
+     */
+    public HumanRig(CharacterPreset preset, double shading) {
         scale = preset.scale();
         ow = preset.outlineWidth();
-        b = HumanBuild.of(preset);
+        b = HumanBuild.of(preset, shading);
         c = b.colors();
         hairStyle = preset.hairStyle();
         top = preset.top();
