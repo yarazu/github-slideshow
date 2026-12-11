@@ -36,6 +36,8 @@ public final class HumanRig implements CharacterRig {
     public static final double DEFAULT_LEG_LENGTH = 312;
 
     static final double SLEEVE_LENGTH = 66;
+    /** Wert von {@link Channel#LIFT_L}/{@link Channel#LIFT_R} im Sitzen. */
+    public static final double SIT_LIFT = 1.8;
 
     private final double scale;
     private final double ow;
@@ -65,6 +67,21 @@ public final class HumanRig implements CharacterRig {
     @Override
     public double legLength() {
         return b.legLength();
+    }
+
+    @Override
+    public double thighLength() {
+        return b.thigh();
+    }
+
+    @Override
+    public double seatHeight() {
+        return (b.hipHeight() - b.thigh() * 0.42 * SIT_LIFT - 30) * scale;
+    }
+
+    @Override
+    public double seatWidth() {
+        return (2 * b.hipSpread() + b.legWidth() * 2.2) * 1.5 * scale;
     }
 
     @Override
@@ -160,7 +177,8 @@ public final class HumanRig implements CharacterRig {
         double hx = side * b.hipSpread();
         double hy = hipY + 10;
         double a1 = Math.toRadians(hipAngle);
-        double thigh = b.thigh() * (1 - 0.42 * clamp01(lift));
+        // Anheben bis 1 (Gehen); bis 2 beim Sitzen (Oberschenkel zeigt zur Kamera, stark verkürzt)
+        double thigh = b.thigh() * (1 - 0.42 * clamp(lift, 0, 2));
         double kx = hx + side * Math.sin(a1) * thigh;
         double ky = hy + Math.cos(a1) * thigh;
         double a2 = a1 + Math.toRadians(kneeAngle);
@@ -544,8 +562,9 @@ public final class HumanRig implements CharacterRig {
     private void drawBrows(Graphics2D g, Pose p, double cy, double turn) {
         double raise = clamp(p.get(Channel.BROW_RAISE), -1, 1.2);
         double tilt = clamp(p.get(Channel.BROW_TILT), -1, 1);
-        double base = cy - 64 - 24 * raise;
+        double asym = clamp(p.get(Channel.BROW_ASYM), -1, 1);
         for (int side = -1; side <= 1; side += 2) {
+            double base = cy - 64 - 24 * raise + side * 20 * asym;
             double outerX = turn * 24 + side * 84;
             double innerX = turn * 24 + side * 22;
             QuadCurve2D brow = new QuadCurve2D.Double(

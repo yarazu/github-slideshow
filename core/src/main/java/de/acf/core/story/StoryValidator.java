@@ -98,6 +98,9 @@ public final class StoryValidator {
             }
             checkPause(scene.pauseBefore(), where + ": 'pauseBefore'", errors);
             checkPause(scene.pauseAfter(), where + ": 'pauseAfter'", errors);
+            if (scene.color() != null && !scene.color().matches("#[0-9a-fA-F]{6}")) {
+                errors.add(where + ": 'color' muss eine Farbe im Format #RRGGBB sein.");
+            }
             Set<String> onStage = validatePlacements(scene, castIds, where, errors);
             validateLines(scene, onStage, where, errors);
             validateProps(scene, where, errors);
@@ -156,15 +159,42 @@ public final class StoryValidator {
                         + " Zeichen, höchstens " + MAX_LINE_LENGTH + ").");
             }
             if (line.action() == Action.WALK) {
-                if (line.to() == null) {
-                    errors.add(lineWhere + ": Bei action 'walk' fehlt die Zielposition 'to'.");
-                } else if (!inUnitRange(line.to())) {
+                if (line.to() == null && line.toward() == null) {
+                    errors.add(lineWhere + ": Bei action 'walk' fehlt die Zielposition 'to' oder die Figur 'toward'.");
+                } else if (line.to() != null && line.toward() != null) {
+                    errors.add(lineWhere + ": Bei action 'walk' entweder 'to' oder 'toward' angeben, nicht beides.");
+                } else if (line.to() != null && !inUnitRange(line.to())) {
                     errors.add(lineWhere + ": 'to' muss zwischen 0 und 1 liegen.");
                 }
             } else if (line.to() != null) {
                 errors.add(lineWhere + ": 'to' ist nur bei action 'walk' erlaubt.");
             }
+            if (line.action() == Action.MEET && line.toward() == null) {
+                errors.add(lineWhere + ": Bei action 'meet' fehlt die Figur 'toward'.");
+            }
+            if (line.toward() != null) {
+                if (line.action() != Action.WALK && line.action() != Action.MEET) {
+                    errors.add(lineWhere + ": 'toward' ist nur bei action 'walk' oder 'meet' erlaubt.");
+                }
+                checkPartner(line.toward(), line, onStage, lineWhere + ": 'toward'", errors);
+            }
+            if (line.lookAt() != null) {
+                checkPartner(line.lookAt(), line, onStage, lineWhere + ": 'lookAt'", errors);
+            }
+            if (line.gesture() != null && line.gesture() != Gesture.NONE && (line.action() == Action.GESTURE
+                    || line.action() == Action.SHRUG || line.action() == Action.CHEER)) {
+                errors.add(lineWhere + ": Geste doppelt angegeben – bei 'gesture' als action 'talk' verwenden.");
+            }
             checkPause(line.pauseAfter(), lineWhere + ": 'pauseAfter'", errors);
+        }
+    }
+
+    private static void checkPartner(String partner, DialogLine line, Set<String> onStage, String label,
+                                     List<String> errors) {
+        if (partner.equals(line.speaker())) {
+            errors.add(label + " darf nicht die sprechende Figur selbst sein.");
+        } else if (!onStage.contains(partner)) {
+            errors.add(label + ": Figur '" + partner + "' ist in dieser Szene nicht platziert.");
         }
     }
 

@@ -18,6 +18,7 @@ import de.acf.audio.piper.PiperVoice;
 import de.acf.audio.piper.PiperVoiceCatalog;
 import de.acf.core.AcfException;
 import de.acf.core.character.CharacterLibrary;
+import de.acf.core.direction.SceneDirector;
 import de.acf.core.character.CharacterPreset;
 import de.acf.core.json.JsonFormatException;
 import de.acf.core.json.StoryJson;
@@ -169,7 +170,8 @@ public final class VideoPipeline {
     public Result run(Path storyFile, Path outDir, Settings settings, Listener listener, CancellationToken token) {
         long started = System.nanoTime();
         listener.progress(Step.CHECK, 0, 1);
-        Story story = checkStory(storyFile, library);
+        // Scene Director: offene Regie (Gesten, Kopf, Kamera, Übergänge) per Regelwerk festlegen
+        Story story = SceneDirector.direct(checkStory(storyFile, library));
         Path work = outDir.resolve("work");
         createDirectories(outDir, work, work.resolve("tts"), work.resolve("audio"));
         PiperVoiceCatalog catalog = new PiperVoiceCatalog(tools.voices(), work);

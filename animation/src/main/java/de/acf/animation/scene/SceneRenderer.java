@@ -73,6 +73,9 @@ final class SceneRenderer {
                 portal.draw(world, t);
             }
             for (CharacterAnimator character : characters) {
+                Stool.drawFor(world, character);
+            }
+            for (CharacterAnimator character : characters) {
                 character.draw(world, t);
             }
         } finally {

@@ -50,6 +50,8 @@ public enum Channel {
     BROW_RAISE(0),
     /** Brauen schräg: positiv = innen tief (entschlossen), negativ = innen hoch (besorgt). */
     BROW_TILT(0),
+    /** Brauen ungleich (verwirrt): positiv = linke Braue hoch, rechte tief. */
+    BROW_ASYM(0),
     /** Mundöffnung (0..1), beim Sprechen aus der Lautstärke berechnet. */
     MOUTH_OPEN(0),
     /** Runder "O"-Mund (0..1). */

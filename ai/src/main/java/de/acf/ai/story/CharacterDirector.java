@@ -185,7 +185,7 @@ public final class CharacterDirector {
                 .map(c -> assignment.containsKey(c.id()) ? new CastMember(c.id(), c.name(), assignment.get(c.id())) : c)
                 .toList();
         Story resolved = new Story(story.schemaVersion(), story.id(), story.title(), story.language(), story.genre(),
-                story.logline(), cast, story.scenes());
+                story.logline(), cast, story.scenes(), story.style());
         return new Casting(resolved, List.of(), List.copyOf(created), Map.copyOf(reused));
     }
 

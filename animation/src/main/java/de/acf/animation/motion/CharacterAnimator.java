@@ -5,7 +5,10 @@ import de.acf.animation.keyframe.Track;
 import de.acf.animation.pose.Channel;
 import de.acf.animation.pose.Pose;
 import de.acf.animation.rig.CharacterRig;
+import de.acf.animation.rig.HumanRig;
 import de.acf.core.story.Action;
+import de.acf.core.story.DialogLine;
+import de.acf.core.story.Gesture;
 import de.acf.core.story.Emotion;
 import de.acf.core.story.Entrance;
 import de.acf.core.story.Placement;
@@ -59,6 +62,8 @@ public final class CharacterAnimator {
     private final double stride;
     private final Movement movement;
     private final Map<Channel, Track> face;
+    private final Map<Channel, Track> posture;
+    private final Track tremble;
     private final Track lookX;
     private final Track faceTurn;
     private final List<GestureInstance> gestures;
@@ -81,7 +86,10 @@ public final class CharacterAnimator {
         this.stride = 2 * rig.legLength() * Math.sin(Math.toRadians(WALK_SWING)) * rig.scale();
 
         List<LineTiming> own = timing.lines().stream().filter(l -> l.speaker().equals(id)).toList();
-        this.face = buildFace(placement, own, timing);
+        this.face = buildFace(placement, own, timing, EmotionFace.CHANNELS, EmotionFace::value);
+        this.posture = buildFace(placement, own, timing, EmotionBody.CHANNELS,
+                walker ? EmotionBody::value : EmotionBody::droneValue);
+        this.tremble = buildTremble(placement, own, timing);
 
         Track.Builder look = Track.builder(0);
         Track.Builder turn = Track.builder(0);
@@ -91,6 +99,13 @@ public final class CharacterAnimator {
             double le = line.end() - sceneStart;
             double myX = movement.x().valueAt(ls);
             if (line.speaker().equals(id)) {
+                String target = line.line().lookAt();
+                if (target != null && movements.containsKey(target)) {
+                    // Interaktion „anschauen“: die ganze Zeile zur genannten Figur
+                    double dir = Math.signum(movements.get(target).x().valueAt(ls + 0.3) - myX);
+                    lookTo(look, turn, ls - 0.15, 0.3, dir == 0 ? 1 : dir);
+                    continue;
+                }
                 double dir = partnerDirection(movements, ls, myX);
                 if (dir != 0 && line.duration() > 1.2) {
                     lookTo(look, turn, ls - 0.15, 0.3, dir);
@@ -110,14 +125,31 @@ public final class CharacterAnimator {
         this.faceTurn = turn.build();
         this.nods = nodTimes.stream().mapToDouble(Double::doubleValue).toArray();
 
+        // Ebenen: Körper (Erschrecken, Aufspringen), Arme (Gesten), Kopf – jede Ebene für sich ohne Überlappung,
+        // untereinander frei kombinierbar.
         List<GestureInstance> gestureList = new ArrayList<>();
-        double free = 0;
+        double armsFree = 0;
+        double headFree = 0;
         for (LineTiming line : own) {
-            var clip = Gestures.forAction(line.line().action(), walker);
-            if (clip.isPresent()) {
-                double start = Math.max(line.start() - sceneStart + 0.08, free);
-                gestureList.add(new GestureInstance(clip.get(), start));
-                free = start + clip.get().duration();
+            DialogLine dialog = line.line();
+            double ls = line.start() - sceneStart;
+            double dir = targetDirection(movements, dialog, ls);
+            if (dialog.action() == Action.STARTLE) {
+                gestureList.add(new GestureInstance(Gestures.startle(dir, walker), Math.max(0, ls - 0.05)));
+            } else if (dialog.action() == Action.JUMP_UP) {
+                gestureList.add(new GestureInstance(walker ? Gestures.JUMP_UP : Gestures.DRONE_BOUNCE, ls));
+            }
+            var arms = Gestures.forGesture(dialog.effectiveGesture(), walker, dir);
+            if (arms.isPresent()) {
+                double start = Math.max(ls + 0.08, armsFree);
+                gestureList.add(new GestureInstance(arms.get(), start));
+                armsFree = start + arms.get().duration();
+            }
+            var head = Gestures.forHead(dialog.head());
+            if (head.isPresent()) {
+                double start = Math.max(ls + 0.1, headFree);
+                gestureList.add(new GestureInstance(head.get(), start));
+                headFree = start + head.get().duration();
             }
         }
         this.gestures = List.copyOf(gestureList);
@@ -130,7 +162,7 @@ public final class CharacterAnimator {
         for (int i = 0; i < speech.size(); i++) {
             SpeechClip clip = speech.get(i);
             LineTiming line = timing.lines().get(clip.lineIndex());
-            if (line.line().action() != Action.TALK) {
+            if (line.line().action() != Action.TALK || line.line().effectiveGesture() != Gesture.NONE) {
                 beatSide[i] = 0;
                 continue;
             }
@@ -150,14 +182,12 @@ public final class CharacterAnimator {
      */
     public static List<CharacterAnimator> forScene(SceneTiming timing, Map<String, CharacterRig> rigs,
                                                    List<SpeechClip> clips, long seed) {
-        Map<String, Movement> movements = new LinkedHashMap<>();
         for (Placement placement : timing.scene().characters()) {
-            CharacterRig rig = rigs.get(placement.id());
-            if (rig == null) {
+            if (rigs.get(placement.id()) == null) {
                 throw new IllegalArgumentException("Kein Rig für Figur '" + placement.id() + "'.");
             }
-            movements.put(placement.id(), Movement.plan(timing, placement, rig.canWalk()));
         }
+        Map<String, Movement> movements = Movement.plan(timing, id -> rigs.get(id).canWalk());
         List<CharacterAnimator> result = new ArrayList<>();
         for (Placement placement : timing.scene().characters()) {
             result.add(new CharacterAnimator(placement, rigs.get(placement.id()), timing, movements, clips,
@@ -205,6 +235,9 @@ public final class CharacterAnimator {
         for (Map.Entry<Channel, Track> entry : face.entrySet()) {
             p.set(entry.getKey(), entry.getValue().valueAt(local));
         }
+        for (Map.Entry<Channel, Track> entry : posture.entrySet()) {
+            p.add(entry.getKey(), entry.getValue().valueAt(local));
+        }
         p.set(Channel.LOOK_X, lookX.valueAt(local));
         p.set(Channel.FACE_TURN, faceTurn.valueAt(local));
         if (walker) {
@@ -212,19 +245,32 @@ public final class CharacterAnimator {
         } else {
             applyFlight(p, local);
         }
+        applySit(p, local);
         applyFall(p, local);
         for (GestureInstance gesture : gestures) {
             gesture.clip().applyTo(p, local - gesture.start());
         }
         applySpeech(p, t);
         applyNods(p, local);
+        applyTremble(p, local);
         p.set(Channel.EYE_OPEN, 1 - blinks.closedness(local));
         return p;
     }
 
     // ------------------------------------------------------------------ Aufbau
 
-    private Map<Channel, Track> buildFace(Placement placement, List<LineTiming> own, SceneTiming timing) {
+    /** Liefert für eine Emotion den Zielwert eines Kanals. */
+    @FunctionalInterface
+    private interface EmotionValues {
+        double value(Emotion emotion, Channel channel);
+    }
+
+    /**
+     * Keyframe-Spuren der Emotionen (Gesicht bzw. Haltung): weiche Übergänge zur Emotion jeder
+     * eigenen Zeile; Überraschung entspannt sich beim Zuhören wieder.
+     */
+    private Map<Channel, Track> buildFace(Placement placement, List<LineTiming> own, SceneTiming timing,
+                                          List<Channel> channels, EmotionValues values) {
         Emotion current;
         if (placement.entrance() == Entrance.FALL) {
             current = Emotion.SURPRISED;
@@ -232,8 +278,8 @@ public final class CharacterAnimator {
             current = own.isEmpty() ? Emotion.NEUTRAL : own.get(0).line().emotion();
         }
         Map<Channel, Track.Builder> builders = new EnumMap<>(Channel.class);
-        for (Channel channel : EmotionFace.CHANNELS) {
-            builders.put(channel, Track.builder(EmotionFace.value(current, channel)));
+        for (Channel channel : channels) {
+            builders.put(channel, Track.builder(values.value(current, channel)));
         }
         for (int i = 0; i < own.size(); i++) {
             LineTiming line = own.get(i);
@@ -241,13 +287,13 @@ public final class CharacterAnimator {
             double le = line.end() - sceneStart;
             Emotion emotion = line.line().emotion();
             if (emotion != current) {
-                faceTo(builders, Math.max(0, ls - 0.12), 0.25, emotion);
+                faceTo(builders, Math.max(0, ls - 0.12), 0.25, emotion, values);
                 current = emotion;
             }
             double next = i + 1 < own.size() ? own.get(i + 1).start() - sceneStart : timing.duration();
             // Überraschung nicht ewig halten: beim Zuhören wieder entspannen.
             if (current == Emotion.SURPRISED && next - le > 1.6) {
-                faceTo(builders, le + 0.5, 0.4, Emotion.NEUTRAL);
+                faceTo(builders, le + 0.5, 0.4, Emotion.NEUTRAL, values);
                 current = Emotion.NEUTRAL;
             }
         }
@@ -257,9 +303,44 @@ public final class CharacterAnimator {
     }
 
     private static void faceTo(Map<Channel, Track.Builder> builders, double start, double duration,
-                               Emotion emotion) {
+                               Emotion emotion, EmotionValues values) {
         builders.forEach((channel, builder) -> builder.transition(start, duration,
-                EmotionFace.value(emotion, channel), Easing.EASE_IN_OUT_SINE));
+                values.value(emotion, channel), Easing.EASE_IN_OUT_SINE));
+    }
+
+    /** Stärke des Zitterns: an, solange die Figur verängstigt spricht (plus kurz danach). */
+    private Track buildTremble(Placement placement, List<LineTiming> own, SceneTiming timing) {
+        Track.Builder track = Track.builder(0);
+        double current = 0;
+        for (LineTiming line : own) {
+            double target = EmotionBody.tremble(line.line().emotion());
+            double ls = line.start() - sceneStart;
+            if (target != current) {
+                track.transition(Math.max(Math.max(0, ls - 0.1), track.lastTime()), 0.2, target,
+                        Easing.EASE_IN_OUT_SINE);
+                current = target;
+            }
+            if (current > 0) {
+                track.transition(Math.max(line.end() - sceneStart + 0.6, track.lastTime()), 0.4, 0,
+                        Easing.EASE_IN_OUT_SINE);
+                current = 0;
+            }
+        }
+        return track.build();
+    }
+
+    /** Richtung zum Ziel einer Zeile: Blickziel, Figur bei „toward“, sonst das nächste Gegenüber. */
+    private double targetDirection(Map<String, Movement> movements, DialogLine line, double localTime) {
+        double myX = movement.x().valueAt(localTime);
+        for (String target : new String[] {line.lookAt(), line.toward()}) {
+            if (target != null && movements.containsKey(target)) {
+                double dir = Math.signum(movements.get(target).x().valueAt(localTime) - myX);
+                if (dir != 0) {
+                    return dir;
+                }
+            }
+        }
+        return partnerDirection(movements, localTime, myX);
     }
 
     private static void lookTo(Track.Builder look, Track.Builder turn, double start, double duration,
@@ -342,6 +423,38 @@ public final class CharacterAnimator {
             p.blend(Channel.LOOK_X, 0.7 * dir, weight);
             p.blend(Channel.FACE_TURN, 0.55 * dir, weight);
         }
+    }
+
+    /** Sitzen: Oberschenkel zur Kamera (verkürzt), Körper sinkt auf den Hocker, Hände auf den Knien. */
+    private void applySit(Pose p, double local) {
+        double s = movement.sit().valueAt(local);
+        if (s <= 0) {
+            return;
+        }
+        if (walker) {
+            p.add(Channel.LIFT_L, HumanRig.SIT_LIFT * s);
+            p.add(Channel.LIFT_R, HumanRig.SIT_LIFT * s);
+            p.add(Channel.LIFT, rig.thighLength() * 0.42 * HumanRig.SIT_LIFT * s);
+            p.add(Channel.HIP_L, 13 * s);
+            p.add(Channel.HIP_R, 13 * s);
+            p.add(Channel.KNEE_L, -13 * s);
+            p.add(Channel.KNEE_R, -13 * s);
+            p.add(Channel.ELBOW_L, 28 * s);
+            p.add(Channel.ELBOW_R, 28 * s);
+            p.add(Channel.SHOULDER_L, -3 * s);
+            p.add(Channel.SHOULDER_R, -3 * s);
+        } else {
+            p.add(Channel.LIFT, 150 * s);
+        }
+    }
+
+    private void applyTremble(Pose p, double local) {
+        double w = tremble.valueAt(local);
+        if (w <= 0) {
+            return;
+        }
+        p.add(Channel.X, 3.5 * w * Math.sin(2 * Math.PI * 12 * local));
+        p.add(Channel.HEAD_TILT, 1.4 * w * Math.sin(2 * Math.PI * 9 * local + 0.7));
     }
 
     private void applyFlight(Pose p, double local) {

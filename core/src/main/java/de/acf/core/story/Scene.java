@@ -26,13 +26,31 @@ public record Scene(
         List<Prop> props,
         List<DialogLine> lines,
         Double pauseBefore,
-        Double pauseAfter) {
+        Double pauseAfter,
+        Transition transition,
+        TimeOfDay time,
+        String color) {
 
     public Scene {
-        camera = camera == null ? CameraMove.STATIC : camera;
+        camera = camera == null ? CameraMove.AUTO : camera;
+        transition = transition == null ? Transition.AUTO : transition;
         characters = characters == null ? List.of() : List.copyOf(characters);
         props = props == null ? List.of() : List.copyOf(props);
         lines = lines == null ? List.of() : List.copyOf(lines);
+    }
+
+    /** Ohne die Felder aus Meilenstein 6 (Übergang, Tageszeit, Farbe). */
+    public Scene(int number, StoryBeat beat, String title, String background, CameraMove camera,
+                 List<Placement> characters, List<Prop> props, List<DialogLine> lines, Double pauseBefore,
+                 Double pauseAfter) {
+        this(number, beat, title, background, camera, characters, props, lines, pauseBefore, pauseAfter, null, null,
+                null);
+    }
+
+    /** Kopie mit anderer Kamera, anderem Übergang und anderen Zeilen (für den Scene Director). */
+    public Scene directed(CameraMove newCamera, Transition newTransition, List<DialogLine> newLines) {
+        return new Scene(number, beat, title, background, newCamera, characters, props, newLines, pauseBefore,
+                pauseAfter, newTransition, time, color);
     }
 
     public boolean hasProp(String type) {
