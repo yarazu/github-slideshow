@@ -3,14 +3,13 @@
 Desktop-Anwendung (Windows zuerst), die aus einem Thema automatisch ein animiertes
 2D-Cartoon-Video (60–180 s, 9:16, mit Stimme und Untertiteln) als MP4 erzeugt.
 
-> **Stand: Meilenstein 5 – Figuren-System und Character Studio.** Eigene Figuren lassen sich im
-> Character Studio der Desktop-App zusammenstellen (Körperform, Alter, Frisur, Kleidung, Farben,
-> Stimme), speichern und in Videos verwenden; sie sehen in jeder Szene gleich aus. Claude besetzt beim
-> Schreiben vorhandene Figuren und kann neue anfordern (Character Director). Videos lassen sich komplett
-> über die Oberfläche erzeugen, abbrechen und ansehen; daneben gibt es die Kommandozeile `acf`.
-> Die Anbindung an Claude ist bisher **nur gegen einen Mock-Server getestet, ungetestet gegen die echte
-> API**; die Desktop-App ist **unter Windows ungetestet**. Was genau funktioniert, steht in
-> [docs/STATUS.md](docs/STATUS.md).
+> **Stand: Meilenstein 6 – Animations-Engine ausgebaut.** Alle 7 Gesichtsausdrücke, neue Bewegungen
+> (Sitzen, Aufspringen, Kopfdrehen, Zeigen, Winken, Erschrecken), kombinierbare Ebenen (Körper, Arme,
+> Kopf, Gesicht), Interaktionen zwischen Figuren, 8 Hintergrundvorlagen mit Tageszeit und Farbe,
+> Szenenübergänge (Schnitt, Blende, Wischen, Zoom), 3 Zeichenstile und ein regelbasierter Scene Director.
+> Eigene Figuren entstehen im Character Studio der Desktop-App. Die Anbindung an Claude ist bisher **nur
+> gegen einen Mock-Server getestet, ungetestet gegen die echte API**; die Desktop-App ist **unter Windows
+> ungetestet**. Was genau funktioniert, steht in [docs/STATUS.md](docs/STATUS.md).
 
 ![Video Generator mit fertigem Video](docs/screenshots/04-generator-ergebnis.png)
 
@@ -79,6 +78,25 @@ Screenshots: [docs/screenshots/](docs/screenshots/)
 - Demo mit drei im Studio angelegten Figuren: [`demo/m5-figuren/`](demo/m5-figuren/)
 
 ![Character Studio](docs/screenshots/08-character-studio.png)
+
+## Was Meilenstein 6 dazu kann
+
+- **7 Gesichtsausdrücke** (neutral, glücklich, traurig, wütend, überrascht, verängstigt, verwirrt), jeweils mit
+  passender Körperhaltung (z. B. hängende Schultern, Zittern)
+- **Bewegungen**: Sitzen (auf einem Hocker), Aufspringen, Kopfdrehen, Nicken, Kopfschütteln, Zeigen, Winken,
+  Erschrecken – kombinierbar in Ebenen: Körper (`action`), Arme (`gesture`), Kopf (`head`), Gesicht (`emotion`)
+- **Interaktionen**: eine Figur anschauen (`lookAt`), zu einer Figur gehen (`walk` + `toward`),
+  aufeinander zugehen (`meet`); Zuhörer schauen den Sprecher an
+- **8 Hintergründe**: Wohnzimmer, Zukunftsstadt, Zeitamt, Park, Klassenzimmer, Küche, Strand, Büro –
+  je mit Tageszeit (`time`: morning, day, evening, night) und Hauptfarbe (`color`)
+- **Übergänge** je Szene (`transition`): Schnitt, Blende, Wischen, Zoom
+- **3 Stile**: Modern 2D Cartoon, Minimalist Cartoon, Comic Animation (Linienstärke, Farbpalette, Schattierung) –
+  in der Story (`style`), im Video Generator oder mit `--stil`
+- **Scene Director**: ein festes Regelwerk (keine KI) wählt fehlende Gesten, Kopfbewegungen, Blickziele, Kamera und
+  Übergänge aus Gefühl, Text und Handlung; was in der Story steht, gilt
+- Demo: [`demo/m6-animation/`](demo/m6-animation/) (Video, Kontaktbogen, Stile, Hintergründe, Übergänge)
+
+![Drei Stile](demo/m6-animation/stile.png)
 
 ## Installation unter Windows
 
@@ -300,16 +318,31 @@ ausgegeben, bevor etwas erzeugt wird.
 | Feld | Erlaubte Werte |
 |---|---|
 | `characters[].preset` | `max` (Mensch), `nova` (Drohne) oder die Kennung einer eigenen Figur aus dem Character Studio (z. B. `lena`) – mitgelieferte Figuren stehen in `core/src/main/resources/characters/*.json`, eigene in der Datenbank |
-| `scenes[].background` | `wohnzimmer`, `zukunftsstadt`, `zeitamt` |
-| `scenes[].camera` | `static`, `push-in`, `pull-out`, `pan-left`, `pan-right` |
+| `style` | optional: `modern`, `minimalist`, `comic` |
+| `scenes[].background` | `wohnzimmer`, `zukunftsstadt`, `zeitamt`, `park`, `klassenzimmer`, `kueche`, `strand`, `buero` |
+| `scenes[].time`, `scenes[].color` | optional: Tageszeit `morning`, `day`, `evening`, `night`; Hauptfarbe `#RRGGBB` |
+| `scenes[].camera` | `auto` (Standard, Scene Director), `static`, `push-in`, `pull-out`, `pan-left`, `pan-right` |
+| `scenes[].transition` | `auto` (Standard), `cut`, `fade`, `wipe`, `zoom` – Übergang in diese Szene |
 | `scenes[].characters[]` | `id`, `position` (0 = linker, 1 = rechter Bildrand), `entrance`: `none`, `from-left`, `from-right`, `fall` |
 | `scenes[].props[]` | `type`: `portal`, optional `appearAtLine` (Zeilennummer, ab der es erscheint) |
-| `scenes[].lines[]` | `speaker`, `text`, `emotion`: `neutral`, `happy`, `surprised`; `action`: `talk`, `gesture`, `shrug`, `cheer`, `walk` (mit Zielposition `to`); optional `pauseAfter` |
-| `scenes[].pauseBefore`, `pauseAfter` | Pausen in Sekunden (0–5) |
+| `scenes[].lines[]` | `speaker`, `text`, `emotion`: `neutral`, `happy`, `sad`, `angry`, `surprised`, `scared`, `confused` |
+| `lines[].action` (Körper) | `talk`, `walk` (mit `to` = Position oder `toward` = Figur), `sit`, `jump-up`, `startle`, `meet` (mit `toward`); alt: `gesture`, `shrug`, `cheer` |
+| `lines[].gesture` (Arme) | `explain`, `shrug`, `cheer`, `point`, `wave`, `none` – ohne Angabe wählt der Scene Director |
+| `lines[].head` (Kopf) | `turn`, `nod`, `shake`, `none` – ohne Angabe wählt der Scene Director |
+| `lines[].lookAt` | Figur, die der Sprecher anschaut (optional) |
+| `scenes[].pauseBefore`, `pauseAfter`, `lines[].pauseAfter` | Pausen in Sekunden (0–5) |
 
-Die Demo-Story [`demo/m5-figuren/story.json`](demo/m5-figuren/story.json) verwendet die Figuren
-`lena`, `opa-karl` und `mia`. Zum Nachbauen die drei Dateien `demo/m5-figuren/figur-*.json` im
-Character Studio mit „Importieren …“ laden, dann die Story im Video Generator als Story-Datei wählen.
+Die Demo-Storys in `demo/m5-figuren/` und `demo/m6-animation/` verwenden die Figuren `lena`, `opa-karl`
+und `mia`. Zum Nachbauen die Dateien `figur-*.json` im Character Studio mit „Importieren …“ laden oder per
+Kommandozeile:
+
+```bash
+./gradlew :app-cli:run --args="figuren importieren demo/m6-animation/figur-lena.json demo/m6-animation/figur-mia.json demo/m6-animation/figur-opa-karl.json"
+```
+
+```bash
+./gradlew :app-cli:run --args="demo/m6-animation/story.json out/ --stil comic"
+```
 
 ## Figuren-Format
 
@@ -378,13 +411,13 @@ Das Skript installiert bei Bedarf Java 21 und FFmpeg (apt) sowie Piper und die S
 
 | Modul | Aufgabe |
 |---|---|
-| `core` | Datenmodell (Story, Szenen, Dialogzeilen), JSON-Lesen und -Prüfen, Character-Presets, Zeitplan, Themen-Ähnlichkeit (Trigramme) |
-| `animation` | Figuren aus parametrisierbaren Vektorteilen (Rigs: Frisuren, Kleidung, Körperformen, Alter), Keyframes und Easing, Bewegungen, Emotionen, Hintergründe, Kamera |
+| `core` | Datenmodell (Story, Szenen, Dialogzeilen), JSON-Lesen und -Prüfen, Character-Presets, Zeitplan, Themen-Ähnlichkeit (Trigramme), Scene Director (Regelwerk) |
+| `animation` | Figuren aus parametrisierbaren Vektorteilen (Rigs), Keyframes und Easing, Bewegungen in Ebenen, 7 Emotionen, Interaktionen, 8 Hintergrundvorlagen, Kamera, Übergänge, Stile |
 | `audio` | Piper-Sprachausgabe, WAV-Verarbeitung, Lautstärkeverlauf für Lippenbewegung, Aufruf von FFmpeg/FFprobe |
 | `render` | Bilder per Pipe an FFmpeg, Untertitel (SRT + eingebrannt), Pipeline Story → MP4, QA-Prüfung; gemeinsamer Ablauf `VideoWorkflow` (Story beschaffen, rendern, protokollieren) für Kommandozeile und Desktop |
 | `ai` | `TextProvider` mit Anthropic-Implementierung (offizielles Java-SDK), Story-Erzeugung mit Prüfung und Längensteuerung, Preistabelle und Kosten, Schlüsselablage (Windows Credential Manager) |
 | `persistence` | SQLite-Datenbank mit Flyway-Migrationen, Repositories für Projekte, Läufe, Stories, Videos und API-Aufrufe, Dublettenprüfung |
-| `app-cli` | Kommandozeilen-Programm `acf` (`generieren`, `schluessel`, `videos`, `laeufe`) |
+| `app-cli` | Kommandozeilen-Programm `acf` (`generieren`, `schluessel`, `videos`, `laeufe`, `figuren`) |
 | `app-desktop` | Desktop-App (JavaFX): Dashboard, Video Generator, Character Studio, Integrationen, Einstellungen |
 
 Festgelegte Technik und Arbeitsregeln: [CLAUDE.md](CLAUDE.md) · Produktvision: [docs/VISION.md](docs/VISION.md) ·

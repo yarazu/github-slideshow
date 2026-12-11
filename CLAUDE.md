@@ -53,6 +53,8 @@ Wer eine dieser Entscheidungen ändern will, schlägt das vor und wartet auf Zus
   dann `app-cli/build/install/acf/bin/acf schluessel setzen|pruefen|loeschen` (Windows: `acf.bat`)
 - Verlauf (Datenbank `daten/acf.db`, sonst `--datenbank`/`ACF_DB`): `./gradlew :app-cli:run --args="laeufe liste"`,
   `--args="laeufe zeigen 1"`, `--args="videos liste"`, `--args="videos loeschen 1"` (Rückfrage; `--ja` ohne)
+- Figuren: `./gradlew :app-cli:run --args="figuren liste"`, `--args="figuren importieren demo/m6-animation/figur-mia.json"`
+- Zeichenstil beim Rendern: `--stil modern|minimalist|comic` (z. B. `--args="samples/story-zukunft.json out/ --stil comic"`)
 - Hilfe zur Kommandozeile: `./gradlew :app-cli:run --args="--help"`
 
 Halte diesen Abschnitt aktuell, wenn sich Befehle ändern.

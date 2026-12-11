@@ -92,6 +92,7 @@ public final class Main implements Callable<Integer> {
         commandLine.addSubcommand("schluessel", KeyCommand.commandLine(context));
         commandLine.addSubcommand("videos", VideosCommand.commandLine(context));
         commandLine.addSubcommand("laeufe", RunsCommand.commandLine(context));
+        commandLine.addSubcommand("figuren", FiguresCommand.commandLine(context));
         commandLine.setOut(new PrintWriter(context.console(), true));
         commandLine.setErr(new PrintWriter(context.console(), true));
         return commandLine;

@@ -64,7 +64,7 @@ final class MainWindow {
         }
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
-        Label version = new Label("Meilenstein 5");
+        Label version = new Label("Meilenstein 6");
         version.getStyleClass().add("muted");
         nav.getChildren().addAll(spacer, version);
         // Ein Klick auf den aktiven Eintrag darf die Auswahl nicht aufheben.

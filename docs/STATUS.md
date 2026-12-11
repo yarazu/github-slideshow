@@ -1,12 +1,56 @@
 # Status
 
-Stand nach **Meilenstein 5 – Character-System und Character Studio** (2026-12-11).
+Stand nach **Meilenstein 6 – Animations-Engine ausgebaut** (2026-12-11).
 
 **Die Anbindung an Claude ist ungetestet gegen die echte API** – in der Entwicklungsumgebung war
 kein Anthropic-Schlüssel hinterlegt. Getestet wurde gegen einen lokalen Mock-Server.
 Videos aus Meilenstein 1 und aus dem Fallback sind ein **lokaler Test ohne KI-Anbieter**.
 
 ## Funktioniert
+
+- (M6, 2026-12-11) **Renderzeit für ein 60-s-Video gemessen** (Linux-Cloud, 4 Kerne, Story „Die große
+  Bewegungs-Show“ ohne Szene 8, 27 Dialogzeilen, 3 Figuren, Kommandozeile mit leerem Sprachzwischenspeicher):
+
+  | Stil | Videolänge | Gesamt | Sprachausgabe | Bilder rendern + kodieren | QA |
+  |---|---|---|---|---|---|
+  | Modern 2D Cartoon | 63,0 s | 70,2 s | 8,7 s | 51,6 s | 9,0 s |
+  | Minimalist Cartoon | 62,3 s | 68,7 s | 9,7 s | 49,3 s | 8,8 s |
+  | Comic Animation | 63,3 s | 78,4 s | 9,6 s | 56,9 s | 11,0 s |
+
+  Also etwa 1,1–1,2 s Rechenzeit je Sekunde Video; das volle Demo-Video (68,2 s) brauchte 79,2 s.
+- (M6, 2026-12-11) Alle 7 Gesichtsausdrücke aus VISION (neutral, glücklich, traurig, wütend, überrascht,
+  verängstigt, verwirrt) mit weichen Übergängen; dazu passende Körperhaltung (traurig: Kopf und Schultern sinken;
+  wütend: angewinkelte Arme; verängstigt: Arme hoch und Zittern; verwirrt: Kopf schief, ungleiche Brauen).
+- (M6, 2026-12-11) Neue Bewegungen als Keyframe-Vorlagen: Sitzen (Figur setzt sich auf einen Hocker, bleibt sitzen,
+  steht vor dem Gehen auf), Aufspringen, Kopfdrehen, Nicken, Kopfschütteln, Zeigen (zum Gegenüber), Winken,
+  Erschrecken (Zurückzucken, Arme hoch). Kombinierbar in Ebenen: Körper (`action`), Arme (`gesture`), Kopf
+  (`head`), Gesicht (`emotion`) – z. B. sitzend winken oder gehend zeigen.
+- (M6, 2026-12-11) Interaktionen zwischen Figuren: anschauen (`lookAt`), zu einer Figur gehen (`walk` + `toward`),
+  aufeinander zugehen (`meet`, beide treffen sich in der Mitte); alle Wege einer Szene werden gemeinsam geplant.
+- (M6, 2026-12-11) 8 Hintergrundvorlagen (Wohnzimmer, Zukunftsstadt, Zeitamt, Park, Klassenzimmer, Küche, Strand,
+  Büro) mit Tageszeit (Himmel, Sonne/Mond/Sterne, Lichtstimmung) und Hauptfarbe; jede mit bewegten Teilen.
+- (M6, 2026-12-11) Szenenübergänge Schnitt, Blende, Wischen, Zoom (0,7 s um den Szenenwechsel, ohne Schwarzbild);
+  der Portal-Blitz aus M1 bleibt.
+- (M6, 2026-12-11) 3 Stile als Konfiguration (Linienstärke, Farbpalette, Schattierung): Modern 2D Cartoon, Minimalist
+  Cartoon (dünne Linien, Pastell, flach), Comic Animation (dicke schwarze Linien, kräftige Farben, starker
+  Schattenkontrast, Rasterpunkte). Wählbar in der Story, im Video Generator und mit `--stil`.
+- (M6, 2026-12-11) Scene Director (Modul `core`) als festes Regelwerk ohne KI und ohne Zufall: wählt fehlende Gesten
+  (Begrüßung → winken, Hinweiswörter/wütend → zeigen, glücklich mit „!“ → jubeln, verwirrt/„warum“ → Schulterzucken,
+  lange Zeile → erklären), Kopf (Ja → nicken, Nein → schütteln, verwirrt/verängstigt → umschauen), Blickziel
+  (genannter Name), Erschrecken (erste verängstigte Zeile), Kamera (erste/letzte Szene, Auftritte, starke Gefühle)
+  und Übergänge (gleicher Ort → Schnitt, Höhepunkt → Zoom, andere Tageszeit → Blende, Ortswechsel → Wischen).
+  Ausdrückliche Angaben der Story gelten immer.
+- (M6, 2026-12-11) Story-Prompt und JSON-Schema für Claude kennen alle neuen Werte (nur gegen den Mock-Server geprüft).
+- (M6, 2026-12-11) Character Studio: Animations-Test mit allen Bewegungen und allen 7 Emotionen; Video Generator mit
+  Stilauswahl (Storytelling- und Explainer-Stil als „noch nicht implementiert“ gesperrt); neue Kommandozeilenbefehle
+  `acf figuren liste|importieren` und Option `--stil`.
+- (M6, 2026-12-11) Demo-Video (lokaler Test ohne KI-Anbieter) `demo/m6-animation/video.mp4`: 68,2 s, 4 Figuren,
+  7 Hintergründe, alle 7 Emotionen, alle neuen Bewegungen und Interaktionen, alle 4 Übergänge; alle 13 QA-Prüfungen
+  bestanden. Kontaktbogen mit 20 Standbildern angesehen. Dazu Bilder aller Stile, Hintergründe (alle Tageszeiten)
+  und Übergänge im selben Ordner.
+- (M6, 2026-12-11) `./gradlew build` grün: 215 Tests (10 neu in M6: Scene-Director-Regeln und
+  Determinismus, neue Story-Felder und Prüfungen, Bewegungs-Galerie mit Posenprüfung, Hintergründe zu allen
+  Tageszeiten, Stile, Übergänge ohne Schwarzbild, `acf figuren`, `--stil`).
 
 - (M5, 2026-12-11) Figuren-Format 2 (`core`): Körperform (schlank, normal, kräftig), Altersdarstellung (Kind,
   Erwachsen, Senior), Frisur, Ober- und Unterteil, Farben (Haut, Haare, Oberteil, Unterteil, Schuhe, Augen),
@@ -200,6 +244,15 @@ Videos aus Meilenstein 1 und aus dem Fallback sind ein **lokaler Test ohne KI-An
 
 ## Eingeschränkt
 
+- (M6, 2026-12-11) Sitzen ist eine Vorderansicht (Oberschenkel verkürzt auf einem Hocker); Hinsetzen auf Möbel im
+  Hintergrund (z. B. Sofa, Parkbank) gibt es nicht. Drohnen „sitzen“, indem sie tiefer schweben.
+- (M6, 2026-12-11) Das Regelwerk des Scene Directors erkennt Wörter, nicht Bedeutungen (z. B. Ironie); bei zu vielen
+  oder falschen Gesten hilft `"gesture": "none"` in der Story.
+- (M6, 2026-12-11) Stile wirken auf Figuren und die vorberechnete Hintergrundebene; kleine bewegte Hintergrundteile
+  (Uhrzeiger, Wellen, Bildschirme) bleiben im Originalstil. Storytelling- und Explainer-Stil fehlen noch.
+- (M6, 2026-12-11) In der Zukunftsstadt bleiben die Neonfenster auch am Tag erleuchtet.
+- (M6, 2026-12-11) Die Renderzeit wurde nur in der Cloud gemessen; **unter Windows ungemessen**.
+
 - (M5, 2026-12-11) **Character Director ungetestet gegen die echte API** (nur Mock-Server). Ob Claude die Option
   „neu“ sinnvoll und sparsam nutzt, ist offen.
 - (M5, 2026-12-11) Es gibt nur zwei Stimmen (thorsten, männlich; kerstin, weiblich), beide erwachsen: Kinder und
@@ -287,7 +340,7 @@ Videos aus Meilenstein 1 und aus dem Fallback sind ein **lokaler Test ohne KI-An
 ## Fehlt noch
 
 - Echter Test von `acf generieren`, des Video Generators und des Character Directors mit einem Anthropic-Schlüssel und ein Claude-Demo-Video in `demo/` (sobald ein Schlüssel hinterlegt ist)
-- Ausbau der Animations-Engine (mehr Emotionen und Gesten, Kamera bei drei Figuren) – M6
+- Storytelling- und Explainer-Stil; Kamera, die bei drei Figuren alle im Bild hält
 - Cloud-Stimmen und besseres Lip-Sync – M7; Musik, Soundeffekte, TikTok-Untertitel – M8
 - Render-Warteschlange, Video Library, Cartoon Studio – M9; Autopilot und Budget – M10
 - Connector Hub – M11; Analytics, Kostenmanagement, Content Planner – M12; Installer – M13

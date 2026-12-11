@@ -1,6 +1,7 @@
 package de.acf.cli;
 
 import de.acf.audio.ToolPaths;
+import de.acf.core.story.AnimationStyle;
 import de.acf.render.VideoPipeline;
 import de.acf.render.encode.EncoderSettings;
 import picocli.CommandLine.Option;
@@ -33,12 +34,24 @@ final class ToolOptions {
             description = "x264-Voreinstellung, z. B. fast oder medium (Standard: ${DEFAULT-VALUE})")
     String preset;
 
+    @Option(names = "--stil", paramLabel = "NAME",
+            description = "Zeichenstil: modern, minimalist oder comic (Standard: wie in der Story, sonst modern)")
+    String style;
+
     /** Prüft die Qualitätseinstellungen; wirft {@link IllegalArgumentException} mit verständlicher Meldung. */
     VideoPipeline.Settings settings() {
         new EncoderSettings(VideoPipeline.WIDTH, VideoPipeline.HEIGHT, VideoPipeline.FPS, crf, preset, "", "");
         VideoPipeline.Settings defaults = VideoPipeline.Settings.defaults();
+        AnimationStyle animationStyle = null;
+        if (style != null) {
+            try {
+                animationStyle = AnimationStyle.valueOf(style.strip().toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("--stil muss modern, minimalist oder comic sein.");
+            }
+        }
         return new VideoPipeline.Settings(threads != null ? Math.max(1, threads) : defaults.threads(), crf, preset,
-                defaults.seed(), defaults.label(), defaults.detail());
+                defaults.seed(), defaults.label(), defaults.detail(), animationStyle);
     }
 
     /** Sucht FFmpeg, FFprobe, Piper und Stimmen; wirft {@link de.acf.core.AcfException}, wenn etwas fehlt. */
