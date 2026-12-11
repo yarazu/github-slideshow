@@ -117,3 +117,17 @@ unter Windows ungetestet.**
 | Wiedergabe | `javafx.scene.media.Media`/`MediaPlayer`/`MediaView`; laut Doku unterstützt: MP4 mit H.264 (AVC) und AAC – <https://openjfx.io/javadoc/21/javafx.media/javafx/scene/media/package-summary.html>. Unter Linux braucht JavaFX dafür `libavcodec` und ein Audiogerät |
 | Dateien/Links öffnen | `Application.getHostServices().showDocument(uri)` – <https://openjfx.io/javadoc/21/javafx.graphics/javafx/application/HostServices.html> |
 | Oberflächen-Tests | Monocle **21.0.2** (`org.testfx:openjfx-monocle`, GPL-2.0 mit Classpath Exception), <https://github.com/TestFX/Monocle>, nur im Test-Klassenpfad; Systemeigenschaften `glass.platform=Monocle`, `monocle.platform=Headless`, `prism.order=sw`, `headless.geometry=…` |
+
+## Character Director (neue Figuren mit Claude, Meilenstein 5)
+
+Kein neuer Endpunkt: Es wird dieselbe Messages API mit strukturierter Ausgabe verwendet wie für die
+Story (siehe oben, Quelle <https://platform.claude.com/docs/en/build-with-claude/structured-outputs>).
+**Teststand: ungetestet gegen die echte API**, nur gegen den Mock-Server.
+
+| Punkt | Wert |
+|---|---|
+| Wann | nur wenn die Story eine Figur mit `"preset": "neu"` anfordert und keine vorhandene Figur passt (gleicher Name oder Trigramm-Ähnlichkeit der Beschreibung ≥ 0,55, normaler Code) |
+| Wie oft | höchstens ein Aufruf pro Lauf für alle neuen Figuren (Zweck „Neue Figuren gestalten“ in der Kostenaufstellung), höchstens 2 neue Figuren pro Story |
+| Schema | `figures[]` mit `castId`, `name`, `description`, `personality`, `body`, `age`, `hairStyle`, `top`, `bottom`, `voice` (Aufzählungen) und `colors` (Text `#RRGGBB`) – Code: `ai/.../story/CharacterDirector.java` |
+| Grenzen | `max_tokens` 8.000; ungültige Einzelwerte (Farbe, Frisur, Stimme) ersetzt der Code durch sichere Standardwerte |
+| Gespeichert | als Figur mit Herkunft „von Claude angelegt“ in `character_presets`; ohne Prompt- oder Antwortinhalte im Log |

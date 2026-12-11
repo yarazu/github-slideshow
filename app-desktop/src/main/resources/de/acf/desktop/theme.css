@@ -177,6 +177,11 @@
     -fx-font-size: 15px;
     -fx-padding: 10 26 10 26;
 }
+.toggle-button:selected {
+    -fx-background-color: -acf-accent;
+    -fx-border-color: -acf-accent;
+    -fx-text-fill: white;
+}
 .button:disabled, .toggle-button:disabled {
     -fx-opacity: 0.45;
 }

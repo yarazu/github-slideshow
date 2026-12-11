@@ -22,6 +22,11 @@ public interface CharacterRig {
     /** Ob die Figur Beine hat und gehen kann. */
     boolean canWalk();
 
+    /** Beinlänge (Oberschenkel + Schienbein) im Rig-Raum, für Schrittweite und Fußhöhe beim Gehen. */
+    default double legLength() {
+        return HumanRig.DEFAULT_LEG_LENGTH;
+    }
+
     /** Größenfaktor der Figur aus dem Preset. */
     double scale();
 }

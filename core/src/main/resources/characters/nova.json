@@ -1,21 +1,22 @@
 {
-  "presetVersion": 1,
+  "formatVersion": 2,
+  "presetVersion": 2,
   "id": "nova",
   "name": "NOVA",
   "rig": "drone",
-  "description": "Begrüßungsdrohne aus dem Jahr 2526, freundlich und etwas überkorrekt",
+  "description": "Begrüßungsdrohne aus dem Jahr 2526",
+  "personality": "freundlich und etwas überkorrekt",
   "voice": "kerstin",
-  "scale": 1.0,
   "subtitleColor": "#8FF6FF",
-  "hairStyle": "",
+  "scale": 1.0,
   "outlineWidth": 7,
   "colors": {
-    "outline": "#1E1B2E",
+    "accent": "#FF4FA3",
     "body": "#EEF3F8",
     "bodyShade": "#B9C7D6",
-    "visor": "#121C2C",
     "glow": "#3FF0FF",
-    "accent": "#FF4FA3",
-    "thruster": "#7CF9FF"
+    "outline": "#1E1B2E",
+    "thruster": "#7CF9FF",
+    "visor": "#121C2C"
   }
 }

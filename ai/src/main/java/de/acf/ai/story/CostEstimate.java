@@ -33,8 +33,10 @@ public final class CostEstimate {
      * (5867 Zeichen, 183 Wörter).
      */
     public static final double JSON_CHARS_PER_WORD = 32.0;
-    /** Entwurf + Wiederholung, je Korrekturrunde Anfrage + Wiederholung. */
-    public static final int MAX_CALLS = 2 + 2 * StoryGenerator.MAX_LENGTH_ROUNDS;
+    /** Entwurf + Wiederholung, je Korrekturrunde Anfrage + Wiederholung, dazu einmal neue Figuren gestalten. */
+    public static final int MAX_CALLS = 2 + 2 * StoryGenerator.MAX_LENGTH_ROUNDS + 1;
+    /** Obergrenze der Eingabe beim Gestalten neuer Figuren (Systemtext, Schema, Wünsche). */
+    static final long DESIGN_INPUT_TOKENS = 3_000;
 
     /**
      * Ergebnis der Schätzung.
@@ -52,7 +54,7 @@ public final class CostEstimate {
 
     public static Estimate estimate(PriceTable prices, String provider, String model, StoryCatalog catalog,
                                     StoryGenerator.Request request) {
-        long system = tokens(StoryPrompts.system(catalog).length() + schemaLength(catalog));
+        long system = tokens(StoryPrompts.system(catalog, true).length() + schemaLength(catalog));
         long prompt = tokens(StoryPrompts.draft(request.topic(), request.genre(), request.target(),
                 request.avoidTopics()).length());
         long story = tokens((long) Math.ceil(request.target().initialWords() * JSON_CHARS_PER_WORD));
@@ -63,8 +65,11 @@ public final class CostEstimate {
         long cap = StoryGenerator.MAX_TOKENS;
         // Entwurf: I; Wiederholung: I + frühere Antwort; je Runde: I + Story (≤ cap),
         // Wiederholung: I + Story + frühere Antwort.
-        long maxInput = MAX_CALLS * typicalInput + cap + StoryGenerator.MAX_LENGTH_ROUNDS * 3 * cap;
-        long maxOutput = MAX_CALLS * cap;
+        // Dazu ein Aufruf für neue Figuren (nur wenn die Story welche verlangt).
+        long storyCalls = MAX_CALLS - 1;
+        long maxInput = storyCalls * typicalInput + cap + StoryGenerator.MAX_LENGTH_ROUNDS * 3 * cap
+                + DESIGN_INPUT_TOKENS;
+        long maxOutput = storyCalls * cap + CharacterDirector.MAX_TOKENS;
 
         Optional<Double> typicalCost = prices.cost(new TokenUsage(provider, model, typicalInput, typicalOutput, 0, 0));
         Optional<Double> maxCost = prices.cost(new TokenUsage(provider, model, maxInput, maxOutput, 0, 0));
@@ -84,7 +89,7 @@ public final class CostEstimate {
 
     private static int schemaLength(StoryCatalog catalog) {
         try {
-            return JsonMapper.builder().build().writeValueAsString(StorySchema.build(catalog)).length();
+            return JsonMapper.builder().build().writeValueAsString(StorySchema.build(catalog, true)).length();
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("JSON-Schema lässt sich nicht serialisieren", e);
         }

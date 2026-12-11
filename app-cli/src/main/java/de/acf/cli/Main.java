@@ -6,6 +6,7 @@ import de.acf.core.AcfException;
 import de.acf.core.json.JsonFormatException;
 import de.acf.core.story.StoryValidationException;
 import de.acf.core.task.CancellationToken;
+import de.acf.persistence.CharacterPresetRepository;
 import de.acf.persistence.Database;
 import de.acf.persistence.PersistenceException;
 import de.acf.persistence.ProjectRepository;
@@ -117,23 +118,23 @@ public final class Main implements Callable<Integer> {
         console.println("AI Content Factory Pro – Video aus Story-Datei");
         console.println(VideoPipeline.OFFLINE_NOTE + " (Sprachausgabe offline mit Piper)");
         console.println();
-        try {
-            VideoPipeline.checkStory(story);
-        } catch (StoryValidationException | JsonFormatException e) {
-            console.println("FEHLER in der Story-Datei: " + e.getMessage());
-            return INPUT_ERROR;
-        }
-        ToolPaths tools;
-        VideoPipeline.Settings settings;
-        try {
-            settings = toolOptions.settings();
-            tools = toolOptions.tools();
-        } catch (AcfException | IllegalArgumentException e) {
-            console.println("FEHLER: " + e.getMessage());
-            return INPUT_ERROR;
-        }
-        Renderer.printTools(console, tools);
         try (Database db = databaseOptions.open(context)) {
+            try {
+                VideoPipeline.checkStory(story, new CharacterPresetRepository(db).library());
+            } catch (StoryValidationException | JsonFormatException e) {
+                console.println("FEHLER in der Story-Datei: " + e.getMessage());
+                return INPUT_ERROR;
+            }
+            ToolPaths tools;
+            VideoPipeline.Settings settings;
+            try {
+                settings = toolOptions.settings();
+                tools = toolOptions.tools();
+            } catch (AcfException | IllegalArgumentException e) {
+                console.println("FEHLER: " + e.getMessage());
+                return INPUT_ERROR;
+            }
+            Renderer.printTools(console, tools);
             VideoWorkflow.Request request = new VideoWorkflow.Request(VideoWorkflow.Source.FILE, project, null, null,
                     null, story, output, settings, TopicCheck.DEFAULT_THRESHOLD, false, 0);
             VideoWorkflow.Result result = new VideoWorkflow(db, tools, Clock.systemUTC()).run(request, null,

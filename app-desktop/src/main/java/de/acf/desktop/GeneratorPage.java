@@ -10,6 +10,8 @@ import de.acf.ai.story.StoryGenerator;
 import de.acf.audio.ToolPaths;
 import de.acf.core.AcfException;
 import de.acf.core.task.CancellationToken;
+import de.acf.core.character.CharacterLibrary;
+import de.acf.persistence.CharacterPresetRepository;
 import de.acf.persistence.Database;
 import de.acf.persistence.PersistenceException;
 import de.acf.persistence.ProjectRepository;
@@ -153,6 +155,7 @@ final class GeneratorPage implements Page {
     private PriceTable prices;
     private String pricesError;
     private List<String> recentTopics = List.of();
+    private CharacterLibrary library = CharacterLibrary.builtIns();
 
     // Fortschritt
     private final VBox progressCard;
@@ -168,6 +171,10 @@ final class GeneratorPage implements Page {
 
     // Laufender Auftrag
     private volatile Running running;
+
+    /** Was die Kostenschätzung aus der Datenbank braucht. */
+    private record EstimateInputs(List<String> topics, CharacterLibrary library) {
+    }
 
     /** Ein laufender Auftrag. */
     private record Running(Thread thread, CancellationToken token, String description, Instant started) {
@@ -292,9 +299,11 @@ final class GeneratorPage implements Page {
             prices = null;
             pricesError = e.getMessage();
         }
-        services.load(() -> new TopicCheck(new StoryRepository(services.database())).recentTopics(20),
-                topics -> {
-                    recentTopics = topics;
+        services.load(() -> new EstimateInputs(new TopicCheck(new StoryRepository(services.database()))
+                        .recentTopics(20), new CharacterPresetRepository(services.database()).library()),
+                inputs -> {
+                    recentTopics = inputs.topics();
+                    library = inputs.library();
                     updateCost();
                 }, e -> updateCost());
         updateCost();
@@ -402,7 +411,7 @@ final class GeneratorPage implements Page {
             StoryGenerator.Request request = topic.getText() == null || topic.getText().isBlank()
                     ? CostEstimate.placeholderRequest(genre, target, recentTopics)
                     : new StoryGenerator.Request(topic.getText(), genre, target, recentTopics);
-            estimate = CostEstimate.estimate(prices, AnthropicTextProvider.PROVIDER, model, StoryCatalogs.available(),
+            estimate = CostEstimate.estimate(prices, AnthropicTextProvider.PROVIDER, model, StoryCatalogs.available(library),
                     request);
         } catch (IllegalArgumentException e) {
             costBox.getChildren().add(Ui.muted("Keine Schätzung: " + e.getMessage()));

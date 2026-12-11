@@ -25,6 +25,11 @@ public record StoryCatalog(String language, List<Option> characters, List<Option
         props = List.copyOf(props);
     }
 
+    /** Gleicher Katalog mit anderen Figuren. */
+    public StoryCatalog withCharacters(List<Option> newCharacters) {
+        return new StoryCatalog(language, newCharacters, backgrounds, props);
+    }
+
     public List<String> characterIds() {
         return characters.stream().map(Option::id).toList();
     }

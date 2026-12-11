@@ -3,13 +3,13 @@
 Desktop-Anwendung (Windows zuerst), die aus einem Thema automatisch ein animiertes
 2D-Cartoon-Video (60–180 s, 9:16, mit Stimme und Untertiteln) als MP4 erzeugt.
 
-> **Stand: Meilenstein 4 – Desktop-Oberfläche (JavaFX) mit Video Generator.** Videos lassen sich
-> jetzt komplett über die Oberfläche erzeugen, abbrechen und ansehen; daneben gibt es weiter die
-> Kommandozeile `acf`. Ein Video entsteht aus einer Story-Datei (JSON) bzw. der Beispielgeschichte –
-> komplett offline („lokaler Test ohne KI-Anbieter“) – oder Claude (Anthropic) schreibt die Story aus
-> einem Thema. Die Anbindung an Claude ist bisher **nur gegen einen Mock-Server getestet, ungetestet
-> gegen die echte API**; die Desktop-App ist **unter Windows ungetestet**. Jeder Lauf wird mit allen
-> Schritten in einer SQLite-Datenbank gespeichert. Was genau funktioniert, steht in
+> **Stand: Meilenstein 5 – Figuren-System und Character Studio.** Eigene Figuren lassen sich im
+> Character Studio der Desktop-App zusammenstellen (Körperform, Alter, Frisur, Kleidung, Farben,
+> Stimme), speichern und in Videos verwenden; sie sehen in jeder Szene gleich aus. Claude besetzt beim
+> Schreiben vorhandene Figuren und kann neue anfordern (Character Director). Videos lassen sich komplett
+> über die Oberfläche erzeugen, abbrechen und ansehen; daneben gibt es die Kommandozeile `acf`.
+> Die Anbindung an Claude ist bisher **nur gegen einen Mock-Server getestet, ungetestet gegen die echte
+> API**; die Desktop-App ist **unter Windows ungetestet**. Was genau funktioniert, steht in
 > [docs/STATUS.md](docs/STATUS.md).
 
 ![Video Generator mit fertigem Video](docs/screenshots/04-generator-ergebnis.png)
@@ -64,6 +64,21 @@ Ein mit diesem Stand erzeugtes Beispiel liegt in [`demo/`](demo/).
 - **Einstellungen**: zeigt Datenbank, gefundene Programme und Preise
 
 Screenshots: [docs/screenshots/](docs/screenshots/)
+
+## Was Meilenstein 5 dazu kann
+
+- **Character Studio** (Desktop-App): Figuren anlegen, ändern, duplizieren, löschen und als JSON
+  importieren; Live-Vorschau mit der Video-Engine und Animations-Test (Stehen, Gehen, Sprechen, jede Emotion)
+- Bausteine: 6 Frisuren, 3 Körperformen, 3 Altersstufen (Kind, Erwachsen, Senior), 4 Oberteile,
+  3 Unterteile, frei wählbare Farben; feste Stimme pro Figur
+- Figuren liegen in der Datenbank; jede gespeicherte Änderung erhöht die Version, und jede Story merkt
+  sich, mit welcher Version sie erzeugt wurde
+- **Character Director**: Claude wählt beim Schreiben vorhandene Figuren oder fordert neue an
+  (`"preset": "neu"` mit kurzer Beschreibung). Normaler Code prüft, ob eine vorhandene Figur passt;
+  nur für die übrigen gestaltet Claude in einem einzigen zusätzlichen Aufruf neue Figuren, die gespeichert werden
+- Demo mit drei im Studio angelegten Figuren: [`demo/m5-figuren/`](demo/m5-figuren/)
+
+![Character Studio](docs/screenshots/08-character-studio.png)
 
 ## Installation unter Windows
 
@@ -284,13 +299,37 @@ ausgegeben, bevor etwas erzeugt wird.
 
 | Feld | Erlaubte Werte |
 |---|---|
-| `characters[].preset` | `max` (Mensch), `nova` (Drohne) – Aussehen und Stimme stehen in `core/src/main/resources/characters/*.json` |
+| `characters[].preset` | `max` (Mensch), `nova` (Drohne) oder die Kennung einer eigenen Figur aus dem Character Studio (z. B. `lena`) – mitgelieferte Figuren stehen in `core/src/main/resources/characters/*.json`, eigene in der Datenbank |
 | `scenes[].background` | `wohnzimmer`, `zukunftsstadt`, `zeitamt` |
 | `scenes[].camera` | `static`, `push-in`, `pull-out`, `pan-left`, `pan-right` |
 | `scenes[].characters[]` | `id`, `position` (0 = linker, 1 = rechter Bildrand), `entrance`: `none`, `from-left`, `from-right`, `fall` |
 | `scenes[].props[]` | `type`: `portal`, optional `appearAtLine` (Zeilennummer, ab der es erscheint) |
 | `scenes[].lines[]` | `speaker`, `text`, `emotion`: `neutral`, `happy`, `surprised`; `action`: `talk`, `gesture`, `shrug`, `cheer`, `walk` (mit Zielposition `to`); optional `pauseAfter` |
 | `scenes[].pauseBefore`, `pauseAfter` | Pausen in Sekunden (0–5) |
+
+Die Demo-Story [`demo/m5-figuren/story.json`](demo/m5-figuren/story.json) verwendet die Figuren
+`lena`, `opa-karl` und `mia`. Zum Nachbauen die drei Dateien `demo/m5-figuren/figur-*.json` im
+Character Studio mit „Importieren …“ laden, dann die Story im Video Generator als Story-Datei wählen.
+
+## Figuren-Format
+
+Eine Figur ist eine JSON-Datei im Format 2 (ältere Dateien ohne `formatVersion` werden beim Lesen
+umgewandelt). Beispiel: [`demo/m5-figuren/figur-lena.json`](demo/m5-figuren/figur-lena.json).
+
+| Feld | Werte |
+|---|---|
+| `formatVersion`, `presetVersion` | Version des Dateiformats (2) bzw. der Figur (steigt mit jeder gespeicherten Änderung) |
+| `id`, `name` | Kennung (a–z, 0–9, `-`, `_`) und Anzeigename |
+| `rig` | `human` (Mensch); `drone` nur für die mitgelieferte NOVA |
+| `body` | `slim`, `average`, `sturdy` |
+| `age` | `child`, `adult`, `senior` |
+| `hairStyle` | `spiky`, `short`, `long`, `curly`, `bun`, `bald` |
+| `top` | `tshirt`, `hoodie`, `shirt`, `sweater` |
+| `bottom` | `pants`, `shorts`, `skirt` |
+| `colors` | `skin`, `hair`, `top`, `bottom`, `shoes` (Pflicht), `eyes`, `outline` (optional), je `#RRGGBB` |
+| `voice` | Piper-Stimme, fest für die Figur (derzeit `thorsten` oder `kerstin`) |
+| `description`, `personality` | kurze Texte, die Claude beim Schreiben der Story sieht |
+| `subtitleColor`, `scale`, `outlineWidth` | Untertitelfarbe, Größe (0,3–3), Strichstärke |
 
 ## Desktop-App starten
 
@@ -340,13 +379,13 @@ Das Skript installiert bei Bedarf Java 21 und FFmpeg (apt) sowie Piper und die S
 | Modul | Aufgabe |
 |---|---|
 | `core` | Datenmodell (Story, Szenen, Dialogzeilen), JSON-Lesen und -Prüfen, Character-Presets, Zeitplan, Themen-Ähnlichkeit (Trigramme) |
-| `animation` | Figuren aus Einzelteilen (Rigs), Keyframes und Easing, Bewegungen, Emotionen, Hintergründe, Kamera |
+| `animation` | Figuren aus parametrisierbaren Vektorteilen (Rigs: Frisuren, Kleidung, Körperformen, Alter), Keyframes und Easing, Bewegungen, Emotionen, Hintergründe, Kamera |
 | `audio` | Piper-Sprachausgabe, WAV-Verarbeitung, Lautstärkeverlauf für Lippenbewegung, Aufruf von FFmpeg/FFprobe |
 | `render` | Bilder per Pipe an FFmpeg, Untertitel (SRT + eingebrannt), Pipeline Story → MP4, QA-Prüfung; gemeinsamer Ablauf `VideoWorkflow` (Story beschaffen, rendern, protokollieren) für Kommandozeile und Desktop |
 | `ai` | `TextProvider` mit Anthropic-Implementierung (offizielles Java-SDK), Story-Erzeugung mit Prüfung und Längensteuerung, Preistabelle und Kosten, Schlüsselablage (Windows Credential Manager) |
 | `persistence` | SQLite-Datenbank mit Flyway-Migrationen, Repositories für Projekte, Läufe, Stories, Videos und API-Aufrufe, Dublettenprüfung |
 | `app-cli` | Kommandozeilen-Programm `acf` (`generieren`, `schluessel`, `videos`, `laeufe`) |
-| `app-desktop` | Desktop-App (JavaFX): Dashboard, Video Generator, Integrationen, Einstellungen |
+| `app-desktop` | Desktop-App (JavaFX): Dashboard, Video Generator, Character Studio, Integrationen, Einstellungen |
 
 Festgelegte Technik und Arbeitsregeln: [CLAUDE.md](CLAUDE.md) · Produktvision: [docs/VISION.md](docs/VISION.md) ·
 Meilensteine: [docs/MEILENSTEINE.md](docs/MEILENSTEINE.md) · Quellen der Integrationen:

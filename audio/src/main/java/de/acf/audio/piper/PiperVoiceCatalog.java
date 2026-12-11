@@ -44,6 +44,24 @@ public final class PiperVoiceCatalog {
     }
 
     /**
+     * Namen aller installierten Stimmen einer Sprache (z. B. "kerstin", "thorsten"), sortiert;
+     * leer, wenn der Ordner fehlt.
+     */
+    public List<String> names(String language) {
+        if (!Files.isDirectory(voicesDir)) {
+            return List.of();
+        }
+        try (Stream<Path> files = Files.list(voicesDir)) {
+            return files.filter(f -> f.getFileName().toString().endsWith(".onnx"))
+                    .map(Candidate::of)
+                    .filter(c -> c != null && c.matchesLanguage(language) && Files.isRegularFile(c.config()))
+                    .map(Candidate::name).distinct().sorted().toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Stimmenordner konnte nicht gelesen werden: " + voicesDir, e);
+        }
+    }
+
+    /**
      * Sucht eine Stimme.
      *
      * @param name     Name der Stimme, z. B. "thorsten"
@@ -135,9 +153,13 @@ public final class PiperVoiceCatalog {
         }
 
         boolean matches(String voiceName, String storyLanguage) {
+            return name.equalsIgnoreCase(voiceName) && matchesLanguage(storyLanguage);
+        }
+
+        boolean matchesLanguage(String storyLanguage) {
             String lang = language.toLowerCase(Locale.ROOT);
             String wanted = storyLanguage.toLowerCase(Locale.ROOT);
-            return name.equalsIgnoreCase(voiceName) && (lang.equals(wanted) || lang.startsWith(wanted + "_"));
+            return lang.equals(wanted) || lang.startsWith(wanted + "_");
         }
 
         int rank() {
