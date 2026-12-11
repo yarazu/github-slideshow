@@ -12,6 +12,8 @@ steht hier mit Herkunft und Lizenz. Neue Assets nur mit Eintrag in dieser Datei.
 | Figuren-Bausteine (Frisuren, Körperformen, Altersdarstellung, Ober- und Unterteile) | `animation/src/main/java/de/acf/animation/rig/HumanRig.java`, `HairParts.java`, `HumanBuild.java` | selbst erstellt (im Code gezeichnet, Meilenstein 5) | Teil dieses Projekts |
 | Demo-Figuren Lena, Opa Karl, Mia und Demo-Story „Opa Karls Zeitmaschine“ | `demo/m5-figuren/` | selbst erstellt im Character Studio bzw. selbst geschrieben | Teil dieses Projekts |
 | Hintergründe Wohnzimmer, Zukunftsstadt, Zeitamt, Portal-Effekt | `animation/src/main/java/de/acf/animation/scene/` | selbst erstellt (im Code gezeichnet) | Teil dieses Projekts |
+| Hintergründe Park, Klassenzimmer, Küche, Strand, Büro, Hocker, Tageszeiten-Himmel | `animation/src/main/java/de/acf/animation/scene/` | selbst erstellt (im Code gezeichnet, Meilenstein 6) | Teil dieses Projekts |
+| Demo-Story „Die große Bewegungs-Show“ | `demo/m6-animation/` | selbst geschrieben | Teil dieses Projekts |
 | Beispielgeschichte „Max und die Zukunft“ | `samples/story-zukunft.json` | selbst geschrieben | Teil dieses Projekts |
 
 Es gibt keine Bilddateien, Musik oder Soundeffekte von Dritten.

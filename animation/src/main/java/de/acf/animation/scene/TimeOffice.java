@@ -2,6 +2,7 @@ package de.acf.animation.scene;
 
 import de.acf.animation.draw.Draw;
 import de.acf.animation.draw.Fonts;
+import de.acf.core.story.TimeOfDay;
 import de.acf.core.timeline.Staging;
 
 import java.awt.Color;
@@ -23,6 +24,19 @@ import static de.acf.animation.draw.Draw.rect;
 final class TimeOffice implements Background {
 
     static final String ID = "zeitamt";
+
+    private final TimeOfDay time;
+    private final Color wallColor;
+
+    TimeOffice(Scenery scenery) {
+        this.time = scenery.timeOr(TimeOfDay.DAY);
+        this.wallColor = scenery.colorOr(hex("#E2E9D6"));
+    }
+
+    @Override
+    public Color mood() {
+        return SkyKit.mood(time, TimeOfDay.DAY);
+    }
 
     private static final double W = Staging.WORLD_WIDTH;
     private static final double H = Staging.FRAME_HEIGHT;
@@ -72,9 +86,9 @@ final class TimeOffice implements Background {
     // ------------------------------------------------------------------ Raum
 
     private void wall(Graphics2D g) {
-        g.setPaint(new GradientPaint(0, 0, hex("#E2E9D6"), 0, (float) FLOOR_Y, hex("#CBD6BE")));
+        g.setPaint(new GradientPaint(0, 0, wallColor, 0, (float) FLOOR_Y, SkyKit.shade(wallColor, 0.91)));
         g.fill(rect(0, 0, W, FLOOR_Y));
-        g.setColor(hex("#BAC7AF"));
+        g.setColor(SkyKit.shade(wallColor, 0.84));
         g.fill(rect(0, 1094, W, FLOOR_Y - 1094));
         g.setColor(alpha(OUTLINE, 0.18));
         for (double x = 60; x < W; x += 140) {

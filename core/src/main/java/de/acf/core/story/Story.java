@@ -24,13 +24,33 @@ public record Story(
         String genre,
         String logline,
         List<CastMember> characters,
-        List<Scene> scenes) {
+        List<Scene> scenes,
+        AnimationStyle style) {
 
     public static final int CURRENT_SCHEMA_VERSION = 1;
 
     public Story {
         characters = characters == null ? List.of() : List.copyOf(characters);
         scenes = scenes == null ? List.of() : List.copyOf(scenes);
+    }
+
+    /** Ohne Zeichenstil (Standard: {@link AnimationStyle#MODERN}). */
+    public Story(int schemaVersion, String id, String title, String language, String genre, String logline,
+                 List<CastMember> characters, List<Scene> scenes) {
+        this(schemaVersion, id, title, language, genre, logline, characters, scenes, null);
+    }
+
+    /** Zeichenstil; ohne Angabe {@link AnimationStyle#MODERN}. */
+    public AnimationStyle styleOrDefault() {
+        return style == null ? AnimationStyle.MODERN : style;
+    }
+
+    public Story withScenes(List<Scene> newScenes) {
+        return new Story(schemaVersion, id, title, language, genre, logline, characters, newScenes, style);
+    }
+
+    public Story withStyle(AnimationStyle newStyle) {
+        return new Story(schemaVersion, id, title, language, genre, logline, characters, scenes, newStyle);
     }
 
     public Optional<CastMember> character(String characterId) {

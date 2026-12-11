@@ -27,6 +27,21 @@ public interface CharacterRig {
         return HumanRig.DEFAULT_LEG_LENGTH;
     }
 
+    /** Oberthalb des Bodens: Höhe der Sitzfläche, auf der die Figur sitzt; 0 = sitzt nicht auf einem Hocker. */
+    default double seatHeight() {
+        return 0;
+    }
+
+    /** Breite der Sitzfläche. */
+    default double seatWidth() {
+        return 0;
+    }
+
+    /** Oberschenkellänge im Rig-Raum (für das Absenken beim Sitzen). */
+    default double thighLength() {
+        return 160;
+    }
+
     /** Größenfaktor der Figur aus dem Preset. */
     double scale();
 }

@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "id": "die-grosse-bewegungsshow",
+  "title": "Die große Bewegungs-Show",
+  "language": "de",
+  "genre": "comedy",
+  "logline": "Mia, Lena, Opa Karl und Max zeigen alle Gefühle, Bewegungen und Szenenwechsel der Animations-Engine.",
+  "characters": [
+    { "id": "mia", "name": "Mia", "preset": "mia" },
+    { "id": "lena", "name": "Lena", "preset": "lena" },
+    { "id": "karl", "name": "Opa Karl", "preset": "opa-karl" },
+    { "id": "max", "name": "Max", "preset": "max" }
+  ],
+  "scenes": [
+    {
+      "number": 1, "beat": "hook", "title": "Begrüßung", "background": "wohnzimmer", "time": "morning",
+      "characters": [ { "id": "mia", "position": 0.5 } ],
+      "lines": [
+        { "speaker": "mia", "text": "Hallo! Willkommen zu unserer großen Bewegungs-Show!", "emotion": "happy", "gesture": "wave" }
+      ]
+    },
+    {
+      "number": 2, "beat": "einfuehrung", "title": "Opa ist müde", "background": "park", "time": "day", "transition": "wipe",
+      "characters": [ { "id": "lena", "position": 0.3 }, { "id": "karl", "position": 0.7 } ],
+      "lines": [
+        { "speaker": "lena", "text": "Opa Karl, setz dich doch auf den Hocker.", "emotion": "neutral" },
+        { "speaker": "karl", "text": "Gerne, meine Knie sind heute müde.", "emotion": "sad", "action": "sit" },
+        { "speaker": "lena", "text": "Warum bist du denn so traurig?", "emotion": "confused" },
+        { "speaker": "karl", "text": "Ich habe meine Brille verloren.", "emotion": "sad" }
+      ]
+    },
+    {
+      "number": 3, "beat": "ausgangssituation", "title": "Die Brille", "background": "park", "time": "day", "transition": "cut",
+      "characters": [ { "id": "karl", "position": 0.3 }, { "id": "mia", "position": 0.75, "entrance": "from-right" } ],
+      "lines": [
+        { "speaker": "karl", "text": "Ich sitze hier und warte.", "emotion": "neutral", "action": "sit" },
+        { "speaker": "mia", "text": "Opa! Schau mal, da liegt deine Brille!", "emotion": "surprised", "gesture": "point", "lookAt": "karl" },
+        { "speaker": "karl", "text": "Wirklich? Juhu, wie schön!", "emotion": "happy", "action": "jump-up" }
+      ]
+    },
+    {
+      "number": 4, "beat": "konflikt", "title": "Der Kuchen", "background": "kueche", "time": "evening", "transition": "fade",
+      "characters": [ { "id": "max", "position": 0.3 }, { "id": "mia", "position": 0.7 } ],
+      "lines": [
+        { "speaker": "max", "text": "Wer hat den ganzen Kuchen aufgegessen?", "emotion": "angry", "gesture": "point" },
+        { "speaker": "mia", "text": "Ich war das nicht, ehrlich!", "emotion": "scared", "action": "startle" },
+        { "speaker": "max", "text": "Nein? Dann war es wohl der Hund.", "emotion": "confused", "head": "shake" }
+      ]
+    },
+    {
+      "number": 5, "beat": "spannungsaufbau", "title": "Am Strand", "background": "strand", "time": "day", "transition": "wipe",
+      "characters": [ { "id": "lena", "position": 0.2 }, { "id": "mia", "position": 0.8 } ],
+      "lines": [
+        { "speaker": "lena", "text": "Mia, wir treffen uns in der Mitte!", "emotion": "happy", "action": "meet", "toward": "mia" },
+        { "speaker": "mia", "text": "Ja, ich bin schon da.", "emotion": "happy", "head": "nod" },
+        { "speaker": "lena", "text": "Hörst du das? Da ist doch etwas.", "emotion": "neutral", "head": "turn" }
+      ]
+    },
+    {
+      "number": 6, "beat": "hoehepunkt", "title": "Die Spinne", "background": "klassenzimmer", "time": "day", "transition": "zoom",
+      "characters": [ { "id": "max", "position": 0.25 }, { "id": "karl", "position": 0.75 } ],
+      "lines": [
+        { "speaker": "max", "text": "Hilfe! Da sitzt eine riesige Spinne!", "emotion": "scared", "action": "startle" },
+        { "speaker": "karl", "text": "Keine Angst, das ist nur eine Zeichnung an der Tafel.", "emotion": "happy", "gesture": "explain" },
+        { "speaker": "max", "text": "Puh. Dann komme ich lieber zu dir.", "emotion": "neutral", "action": "walk", "toward": "karl" }
+      ]
+    },
+    {
+      "number": 7, "beat": "aufloesung", "title": "Feierabend", "background": "buero", "time": "night", "transition": "fade",
+      "characters": [ { "id": "lena", "position": 0.3 }, { "id": "karl", "position": 0.7 } ],
+      "lines": [
+        { "speaker": "lena", "text": "Genau, jetzt ist alles wieder gut.", "emotion": "happy", "head": "nod", "lookAt": "karl" },
+        { "speaker": "karl", "text": "Und im Zeitamt wartet schon die nächste Überraschung.", "emotion": "surprised" }
+      ]
+    },
+    {
+      "number": 8, "beat": "abschluss", "title": "Im Zeitamt", "background": "zeitamt", "transition": "wipe",
+      "characters": [ { "id": "max", "position": 0.5 } ],
+      "lines": [
+        { "speaker": "max", "text": "Dreihundert Jahre Wartezeit? Das macht mich wirklich wütend!", "emotion": "angry" }
+      ]
+    },
+    {
+      "number": 9, "beat": "abschluss", "title": "Abschied", "background": "zukunftsstadt", "time": "evening", "transition": "fade",
+      "characters": [ { "id": "lena", "position": 0.2 }, { "id": "max", "position": 0.5 }, { "id": "mia", "position": 0.8 } ],
+      "lines": [
+        { "speaker": "lena", "text": "Das war super!", "emotion": "happy", "gesture": "cheer" },
+        { "speaker": "max", "text": "Tschüss und bis zum nächsten Mal!", "emotion": "happy", "gesture": "wave" },
+        { "speaker": "mia", "text": "Tschüss!", "emotion": "happy", "gesture": "wave" }
+      ]
+    }
+  ]
+}

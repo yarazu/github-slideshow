@@ -37,11 +37,16 @@ public final class DroneRig implements CharacterRig {
     private final Color thruster;
 
     public DroneRig(CharacterPreset preset) {
+        this(preset, 1);
+    }
+
+    /** @param shading Stärke der Schattierung (0 = flach, 1 = normal) */
+    public DroneRig(CharacterPreset preset, double shading) {
         scale = preset.scale();
         ow = preset.outlineWidth();
         outline = Draw.hex(preset.color("outline"));
         body = Draw.hex(preset.color("body"));
-        bodyShade = Draw.hex(preset.color("bodyShade"));
+        bodyShade = Draw.mix(body, Draw.hex(preset.color("bodyShade")), Math.min(1, shading));
         visor = Draw.hex(preset.color("visor"));
         glow = Draw.hex(preset.color("glow"));
         accent = Draw.hex(preset.color("accent"));

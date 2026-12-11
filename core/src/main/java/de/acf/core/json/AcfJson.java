@@ -134,6 +134,11 @@ public final class AcfJson {
         registerEnum(enums, CameraMove.class);
         registerEnum(enums, Entrance.class);
         registerEnum(enums, StoryBeat.class);
+        registerEnum(enums, de.acf.core.story.Gesture.class);
+        registerEnum(enums, de.acf.core.story.HeadMove.class);
+        registerEnum(enums, de.acf.core.story.Transition.class);
+        registerEnum(enums, de.acf.core.story.TimeOfDay.class);
+        registerEnum(enums, de.acf.core.story.AnimationStyle.class);
         registerEnum(enums, de.acf.core.character.BodyType.class);
         registerEnum(enums, de.acf.core.character.AgeGroup.class);
         registerEnum(enums, de.acf.core.character.HairStyle.class);

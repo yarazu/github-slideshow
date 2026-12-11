@@ -9,6 +9,7 @@ import de.acf.ai.story.LengthTarget;
 import de.acf.ai.story.StoryGenerator;
 import de.acf.audio.ToolPaths;
 import de.acf.core.AcfException;
+import de.acf.core.story.AnimationStyle;
 import de.acf.core.task.CancellationToken;
 import de.acf.core.character.CharacterLibrary;
 import de.acf.persistence.CharacterPresetRepository;
@@ -135,9 +136,12 @@ final class GeneratorPage implements Page {
     private final ComboBox<Choice<String>> resolution = Choice.combo("aufloesung", List.of(
             Choice.of("1080 × 1920 (Full HD), 30 fps", "1080p"), Choice.later("720 × 1280"),
             Choice.later("2160 × 3840 (4K)")));
-    private final ComboBox<Choice<String>> style = Choice.combo("stil", List.of(
-            Choice.of("Modern Cartoon", "modern"), Choice.later("Anime"), Choice.later("Kinderbuch"),
-            Choice.later("Flat Design")));
+    private final ComboBox<Choice<AnimationStyle>> style = Choice.combo("stil", List.of(
+            new Choice<>("Wie in der Story (sonst Modern Cartoon)", null, true),
+            Choice.of(AnimationStyle.MODERN.label(), AnimationStyle.MODERN),
+            Choice.of(AnimationStyle.MINIMALIST.label(), AnimationStyle.MINIMALIST),
+            Choice.of(AnimationStyle.COMIC.label(), AnimationStyle.COMIC),
+            Choice.later("Storytelling Animation"), Choice.later("Explainer Animation")));
     private final ComboBox<Choice<Mode>> mode = Choice.combo("modus", List.of(
             Choice.of(Mode.FAST.label, Mode.FAST), Choice.of(Mode.STANDARD.label, Mode.STANDARD),
             Choice.of(Mode.HIGH.label, Mode.HIGH)));
@@ -489,7 +493,8 @@ final class GeneratorPage implements Page {
             request = new VideoWorkflow.Request(source, project.getText() == null ? "" : project.getText().strip(),
                     source == VideoWorkflow.Source.AI ? topic.getText() : null, genre(),
                     source == VideoWorkflow.Source.AI ? length.getValue() : null,
-                    storyPath.isEmpty() ? null : Path.of(storyPath), outputDir, selectedMode.settings(),
+                    storyPath.isEmpty() ? null : Path.of(storyPath), outputDir,
+                    selectedMode.settings().withStyle(style.getValue().value()),
                     TopicCheck.DEFAULT_THRESHOLD, allowDuplicate.isSelected(), 20);
             request.validate();
         } catch (IllegalArgumentException e) {

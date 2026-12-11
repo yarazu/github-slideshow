@@ -131,3 +131,10 @@ Story (siehe oben, Quelle <https://platform.claude.com/docs/en/build-with-claude
 | Schema | `figures[]` mit `castId`, `name`, `description`, `personality`, `body`, `age`, `hairStyle`, `top`, `bottom`, `voice` (Aufzählungen) und `colors` (Text `#RRGGBB`) – Code: `ai/.../story/CharacterDirector.java` |
 | Grenzen | `max_tokens` 8.000; ungültige Einzelwerte (Farbe, Frisur, Stimme) ersetzt der Code durch sichere Standardwerte |
 | Gespeichert | als Figur mit Herkunft „von Claude angelegt“ in `character_presets`; ohne Prompt- oder Antwortinhalte im Log |
+
+## Story-Schema für Claude ab Meilenstein 6
+
+Kein neuer Endpunkt. Das JSON-Schema der strukturierten Ausgabe enthält zusätzlich die Felder `gesture`,
+`head`, `toward`, `lookAt` (Dialogzeile) sowie `transition`, `time`, `color` (Szene) und die neuen Werte für
+`emotion` und `action`. Alle neuen Felder sind optional; fehlende Regie ergänzt der Scene Director lokal per
+Regelwerk. **Ungetestet gegen die echte API** (nur Mock-Server).

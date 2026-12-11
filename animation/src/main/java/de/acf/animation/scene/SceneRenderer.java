@@ -69,8 +69,16 @@ final class SceneRenderer {
             world.transform(camera.cameraAt(t).transform());
             world.drawImage(staticLayer, AffineTransform.getScaleInstance(1 / layerScale, 1 / layerScale), null);
             background.paintAnimated(world, t - timing.start());
+            java.awt.Color mood = background.mood();
+            if (mood != null) {
+                world.setColor(mood);
+                world.fill(rect(0, 0, Staging.WORLD_WIDTH, Staging.FRAME_HEIGHT));
+            }
             if (portal != null) {
                 portal.draw(world, t);
+            }
+            for (CharacterAnimator character : characters) {
+                Stool.drawFor(world, character);
             }
             for (CharacterAnimator character : characters) {
                 character.draw(world, t);

@@ -2,6 +2,7 @@ package de.acf.animation.scene;
 
 import de.acf.animation.draw.Draw;
 import de.acf.animation.draw.Fonts;
+import de.acf.core.story.TimeOfDay;
 import de.acf.core.timeline.Staging;
 
 import java.awt.Color;
@@ -27,11 +28,26 @@ final class FutureCity implements Background {
 
     static final String ID = "zukunftsstadt";
 
+    private final TimeOfDay time;
+    private final Color neonPink;
+    private final Color[] carColors;
+
+    FutureCity(Scenery scenery) {
+        this.time = scenery.timeOr(TimeOfDay.EVENING);
+        this.neonPink = scenery.colorOr(hex("#FF4FA3"));
+        this.carColors = new Color[] {neonPink, WARM, NEON_CYAN, hex("#9B8CFF"), neonPink};
+        this.twinkles = twinkles();
+    }
+
+    @Override
+    public Color mood() {
+        return SkyKit.mood(time, TimeOfDay.EVENING);
+    }
+
     private static final double W = Staging.WORLD_WIDTH;
     private static final double H = Staging.FRAME_HEIGHT;
     private static final double HORIZON = 1290;
     private static final Color OUTLINE = hex("#1E1B2E");
-    private static final Color NEON_PINK = hex("#FF4FA3");
     private static final Color NEON_CYAN = hex("#3FF0FF");
     private static final Color WARM = hex("#FFD36B");
 
@@ -46,13 +62,12 @@ final class FutureCity implements Background {
             {370, -1, 150, 300}, {370, -1, 150, 1200},
             {640, 1, 240, 650},
     };
-    private static final Color[] CAR_COLORS = {NEON_PINK, WARM, NEON_CYAN, hex("#9B8CFF"), NEON_PINK};
 
     private final double[][] twinkles;
 
-    FutureCity() {
+    private static double[][] twinkles() {
         SplittableRandom random = new SplittableRandom(2526);
-        twinkles = new double[24][];
+        double[][] twinkles = new double[24][];
         int count = 0;
         while (count < twinkles.length) {
             // nur im freien Himmel, nicht auf Planet, Mond oder Gebäuden
@@ -64,6 +79,7 @@ final class FutureCity implements Background {
             twinkles[count++] = new double[] {x, y, 2.5 + random.nextDouble() * 2.5,
                     1.5 + random.nextDouble() * 3, random.nextDouble() * 6.28};
         }
+        return twinkles;
     }
 
     @Override
@@ -79,7 +95,9 @@ final class FutureCity implements Background {
     @Override
     public void paintStatic(Graphics2D g) {
         sky(g);
-        stars(g);
+        if (time == TimeOfDay.EVENING || time == TimeOfDay.NIGHT) {
+            stars(g);
+        }
         moon(g);
         planet(g);
         farSkyline(g);
@@ -93,7 +111,7 @@ final class FutureCity implements Background {
 
     @Override
     public void paintAnimated(Graphics2D g, double t) {
-        for (double[] star : twinkles) {
+        for (double[] star : time == TimeOfDay.EVENING || time == TimeOfDay.NIGHT ? twinkles : new double[0][]) {
             double a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * star[3] + star[4]));
             g.setColor(alpha(Color.WHITE, a));
             g.fill(Draw.circle(star[0], star[1], star[2]));
@@ -108,7 +126,7 @@ final class FutureCity implements Background {
             double span = W + 400;
             double travel = (lane[3] + t * lane[2]) % span;
             double x = lane[1] > 0 ? travel - 200 : W + 200 - travel;
-            car(g, x, lane[0] + 8 * Math.sin(t * 1.7 + i), (int) lane[1], CAR_COLORS[i]);
+            car(g, x, lane[0] + 8 * Math.sin(t * 1.7 + i), (int) lane[1], carColors[i]);
         }
         billboard(g, t);
     }
@@ -116,8 +134,13 @@ final class FutureCity implements Background {
     // ------------------------------------------------------------------ Himmel
 
     private void sky(Graphics2D g) {
-        g.setPaint(new LinearGradientPaint(0, 0, 0, (float) HORIZON, new float[] {0f, 0.45f, 0.8f, 1f},
-                new Color[] {hex("#140F3A"), hex("#3B1F73"), hex("#B03A8C"), hex("#FF8A5C")}));
+        Color[] colors = switch (time) {
+            case EVENING -> new Color[] {hex("#140F3A"), hex("#3B1F73"), hex("#B03A8C"), hex("#FF8A5C")};
+            case NIGHT -> new Color[] {hex("#05061A"), hex("#141238"), hex("#2E1F5C"), hex("#4A2E73")};
+            case MORNING -> new Color[] {hex("#6FA8E8"), hex("#A9C6F0"), hex("#F7C6D9"), hex("#FFE0A8")};
+            case DAY -> new Color[] {hex("#2F86E0"), hex("#5FB0F2"), hex("#A6DAFA"), hex("#D6F0FF")};
+        };
+        g.setPaint(new LinearGradientPaint(0, 0, 0, (float) HORIZON, new float[] {0f, 0.45f, 0.8f, 1f}, colors));
         g.fill(rect(0, 0, W, HORIZON));
     }
 
@@ -217,11 +240,11 @@ final class FutureCity implements Background {
 
     private void nearSkyline(Graphics2D g) {
         tower(g, 10, 200, 700, TowerTop.DOME, NEON_CYAN, 1);
-        tower(g, 250, 440, 600, TowerTop.FLAT, NEON_PINK, 2);
+        tower(g, 250, 440, 600, TowerTop.FLAT, neonPink, 2);
         needle(g, 780, 760);
-        tower(g, 900, 1090, 650, TowerTop.STEPPED, NEON_PINK, 3);
+        tower(g, 900, 1090, 650, TowerTop.STEPPED, neonPink, 3);
         tower(g, 1130, 1320, 560, TowerTop.FLAT, NEON_CYAN, 4);
-        tower(g, 1370, 1560, 720, TowerTop.DOME, NEON_PINK, 5);
+        tower(g, 1370, 1560, 720, TowerTop.DOME, neonPink, 5);
         tower(g, 1580, 1720, 610, TowerTop.STEPPED, NEON_CYAN, 6);
     }
 
@@ -323,7 +346,7 @@ final class FutureCity implements Background {
         g.fill(rect(0, HORIZON, W, H - HORIZON));
         Shape clip = g.getClip();
         g.clip(rect(0, HORIZON, W, H - HORIZON));
-        g.setColor(alpha(NEON_PINK, 0.5));
+        g.setColor(alpha(neonPink, 0.5));
         g.setStroke(Draw.round(3));
         for (int k = 1; k <= 10; k++) {
             double y = HORIZON + Math.pow(k / 10.0, 2) * (H - HORIZON);

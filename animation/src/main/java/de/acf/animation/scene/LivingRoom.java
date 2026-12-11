@@ -1,6 +1,7 @@
 package de.acf.animation.scene;
 
 import de.acf.animation.draw.Draw;
+import de.acf.core.story.TimeOfDay;
 import de.acf.core.timeline.Staging;
 
 import java.awt.Color;
@@ -26,6 +27,19 @@ import static de.acf.animation.draw.Draw.rect;
 final class LivingRoom implements Background {
 
     static final String ID = "wohnzimmer";
+
+    private final TimeOfDay time;
+    private final Color wallColor;
+
+    LivingRoom(Scenery scenery) {
+        this.time = scenery.timeOr(TimeOfDay.EVENING);
+        this.wallColor = scenery.colorOr(hex("#F2DCBB"));
+    }
+
+    @Override
+    public Color mood() {
+        return SkyKit.mood(time, TimeOfDay.EVENING);
+    }
 
     private static final double W = Staging.WORLD_WIDTH;
     private static final double H = Staging.FRAME_HEIGHT;
@@ -71,13 +85,13 @@ final class LivingRoom implements Background {
     // ------------------------------------------------------------------ Wand und Boden
 
     private void wall(Graphics2D g) {
-        g.setColor(hex("#F2DCBB"));
+        g.setColor(wallColor);
         g.fill(rect(0, 0, W, FLOOR_Y));
-        g.setColor(hex("#ECD2AD"));
+        g.setColor(SkyKit.shade(wallColor, 0.972));
         for (double x = 0; x < W; x += 120) {
             g.fill(rect(x, 0, 60, FLOOR_Y));
         }
-        g.setColor(alpha(hex("#E0BF8F"), 0.7));
+        g.setColor(alpha(SkyKit.shade(wallColor, 0.9), 0.7));
         for (double x = 90; x < W; x += 120) {
             for (double y = 70; y < 1460; y += 90) {
                 g.fill(Draw.circle(x, y, 5));
@@ -141,16 +155,21 @@ final class LivingRoom implements Background {
         RoundRectangle2D frame = Draw.roundRect(290, 280, 380, 590, 26);
         Draw.fillOutlined(g, frame, hex("#FFF8EE"), OUTLINE, OW);
         Rectangle2D glass = rect(318, 308, 324, 534);
-        g.setPaint(new LinearGradientPaint(0, 308, 0, 842, new float[] {0f, 0.5f, 1f},
-                new Color[] {hex("#5B4BC4"), hex("#F3779E"), hex("#FFC371")}));
-        g.fill(glass);
         Shape clip = g.getClip();
-        g.clip(glass);
-        g.setPaint(new RadialGradientPaint(new Point2D.Double(540, 760), 160, new float[] {0f, 1f},
-                new Color[] {alpha(hex("#FFF1B8"), 0.9), alpha(hex("#FFF1B8"), 0)}));
-        g.fill(Draw.circle(540, 760, 160));
-        g.setColor(hex("#FFE8A3"));
-        g.fill(Draw.circle(540, 770, 62));
+        if (time == TimeOfDay.EVENING) {
+            g.setPaint(new LinearGradientPaint(0, 308, 0, 842, new float[] {0f, 0.5f, 1f},
+                    new Color[] {hex("#5B4BC4"), hex("#F3779E"), hex("#FFC371")}));
+            g.fill(glass);
+            g.clip(glass);
+            g.setPaint(new RadialGradientPaint(new Point2D.Double(540, 760), 160, new float[] {0f, 1f},
+                    new Color[] {alpha(hex("#FFF1B8"), 0.9), alpha(hex("#FFF1B8"), 0)}));
+            g.fill(Draw.circle(540, 760, 160));
+            g.setColor(hex("#FFE8A3"));
+            g.fill(Draw.circle(540, 770, 62));
+        } else {
+            g.clip(glass);
+            SkyKit.paintSky(g, glass, time, 7);
+        }
         Path2D hills = new Path2D.Double();
         hills.moveTo(318, 790);
         hills.quadTo(400, 730, 470, 780);

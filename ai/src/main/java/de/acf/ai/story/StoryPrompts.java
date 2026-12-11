@@ -49,10 +49,19 @@ final class StoryPrompts {
                 REGELN:
                 - Jede Szene platziert in "characters" alle Figuren, die darin sprechen; Positionen \
                 zwischen 0.2 und 0.8, zwei Figuren mindestens 0.3 auseinander.
-                - "emotion": neutral, happy oder surprised. "action": talk (Standard), gesture, shrug, \
-                cheer oder walk. Bei "walk" ist "to" (Zielposition 0..1) Pflicht, sonst kein "to".
+                - "emotion" (Gesicht): neutral, happy, sad, angry, surprised, scared oder confused – \
+                wechsle die Gefühle passend zur Handlung.
+                - "action" (Körper): talk (Standard), walk (gehen; mit "to" = Zielposition 0..1 oder \
+                "toward" = Kennung einer Figur), sit (hinsetzen), jump-up (aufspringen), startle \
+                (erschrecken) oder meet (mit "toward": beide Figuren gehen aufeinander zu). "to" nur bei walk.
+                - "gesture" (Arme, optional): explain, shrug, cheer, point (zeigt auf "lookAt" bzw. das \
+                Gegenüber), wave oder none. "head" (optional): turn (umschauen), nod, shake oder none. \
+                Ohne Angabe wählt ein Regelwerk passende Gesten; Ebenen sind kombinierbar (z. B. walk + wave).
+                - "lookAt" (optional): Kennung der Figur, die der Sprecher anschaut.
                 - "entrance" optional: none, from-left, from-right oder fall (Sturz von oben mit Landung).
-                - "camera": static, push-in, pull-out, pan-left oder pan-right.
+                - "camera": auto (empfohlen), static, push-in, pull-out, pan-left oder pan-right.
+                - Szene optional: "transition" (auto, cut, fade, wipe, zoom), "time" (morning, day, \
+                evening, night) für Licht und Himmel, "color" (#RRGGBB, Hauptfarbe des Hintergrunds).
                 - Dialogzeilen kurz und sprechbar: höchstens 160 Zeichen, keine Regieanweisungen, keine \
                 Emojis, keine Lautschrift, Zahlen möglichst als Wort.
                 - Pausen ("pauseBefore", "pauseAfter") nur sparsam, jeweils höchstens 2 Sekunden.

@@ -1,0 +1,26 @@
+{
+  "formatVersion" : 2,
+  "presetVersion" : 1,
+  "id" : "opa-karl",
+  "name" : "Opa Karl",
+  "rig" : "human",
+  "description" : "älterer Erfinder mit Glatze, Hemd und Hosenträger-Gemüt",
+  "personality" : "zerstreut, herzlich, erfindet ständig etwas",
+  "voice" : "thorsten",
+  "subtitleColor" : "#A0E7A0",
+  "scale" : 1.0,
+  "outlineWidth" : 7.0,
+  "body" : "sturdy",
+  "age" : "senior",
+  "hairStyle" : "bald",
+  "top" : "shirt",
+  "bottom" : "pants",
+  "colors" : {
+    "bottom" : "#5D4E3A",
+    "eyes" : "#4F6D3A",
+    "hair" : "#BFC5CC",
+    "shoes" : "#4A3428",
+    "skin" : "#EDBB99",
+    "top" : "#7FB3D5"
+  }
+}
