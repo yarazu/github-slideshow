@@ -1,0 +1,26 @@
+{
+  "formatVersion" : 2,
+  "presetVersion" : 1,
+  "id" : "lena",
+  "name" : "Lena",
+  "rig" : "human",
+  "description" : "junge Mutter mit langen roten Haaren und Ringelpulli",
+  "personality" : "vernünftig, trocken humorvoll",
+  "voice" : "kerstin",
+  "subtitleColor" : "#FFB3C7",
+  "scale" : 1.0,
+  "outlineWidth" : 7.0,
+  "body" : "average",
+  "age" : "adult",
+  "hairStyle" : "long",
+  "top" : "sweater",
+  "bottom" : "skirt",
+  "colors" : {
+    "bottom" : "#33334D",
+    "eyes" : "#3F2A1E",
+    "hair" : "#A8432A",
+    "shoes" : "#F7F7F7",
+    "skin" : "#C68E6A",
+    "top" : "#2E86AB"
+  }
+}

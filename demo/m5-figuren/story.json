@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "id": "opa-karls-zeitmaschine",
+  "title": "Opa Karls Zeitmaschine",
+  "language": "de",
+  "genre": "comedy",
+  "logline": "Opa Karl hat eine Zeitmaschine gebaut – Mia und Lena müssen ihn aus der Zukunft zurückholen.",
+  "characters": [
+    { "id": "lena", "name": "Lena", "preset": "lena" },
+    { "id": "karl", "name": "Opa Karl", "preset": "opa-karl" },
+    { "id": "mia", "name": "Mia", "preset": "mia" }
+  ],
+  "scenes": [
+    {
+      "number": 1, "beat": "hook", "title": "Ein seltsamer Knall", "background": "wohnzimmer", "camera": "push-in",
+      "characters": [ { "id": "mia", "position": 0.5, "entrance": "from-left" } ],
+      "lines": [
+        { "speaker": "mia", "text": "Wenn Opa Karl sagt, er repariert nur kurz den Toaster, dann wird es gefährlich.", "emotion": "surprised", "action": "gesture" }
+      ]
+    },
+    {
+      "number": 2, "beat": "einfuehrung", "title": "Alle drei im Wohnzimmer", "background": "wohnzimmer", "camera": "static",
+      "characters": [ { "id": "lena", "position": 0.2 }, { "id": "karl", "position": 0.5 }, { "id": "mia", "position": 0.8 } ],
+      "lines": [
+        { "speaker": "lena", "text": "Papa, warum blinkt unser Toaster in allen Farben?", "emotion": "neutral" },
+        { "speaker": "karl", "text": "Das ist kein Toaster mehr, Lena. Das ist eine Zeitmaschine!", "emotion": "happy", "action": "cheer" },
+        { "speaker": "mia", "text": "Opa, kann sie auch Brot rösten?", "emotion": "happy" },
+        { "speaker": "karl", "text": "Natürlich. In jedem Jahrhundert.", "emotion": "happy", "action": "gesture" }
+      ]
+    },
+    {
+      "number": 3, "beat": "ausgangssituation", "title": "Der Testlauf", "background": "wohnzimmer", "camera": "static",
+      "characters": [ { "id": "lena", "position": 0.25 }, { "id": "karl", "position": 0.7 } ],
+      "props": [ { "type": "portal", "appearAtLine": 2 } ],
+      "lines": [
+        { "speaker": "lena", "text": "Bitte keinen Testlauf im Wohnzimmer.", "emotion": "neutral", "action": "shrug" },
+        { "speaker": "karl", "text": "Nur einen ganz kleinen. Drei, zwei, eins!", "emotion": "happy", "action": "gesture" },
+        { "speaker": "lena", "text": "Papa? Papa, wo bist du?", "emotion": "surprised" }
+      ]
+    },
+    {
+      "number": 4, "beat": "konflikt", "title": "Opa ist weg", "background": "wohnzimmer", "camera": "push-in",
+      "characters": [ { "id": "lena", "position": 0.3 }, { "id": "mia", "position": 0.7, "entrance": "from-right" } ],
+      "lines": [
+        { "speaker": "mia", "text": "Mama, Opa ist im Toaster verschwunden!", "emotion": "surprised" },
+        { "speaker": "lena", "text": "Dann gehen wir hinterher. Halt dich gut fest.", "emotion": "neutral", "action": "walk", "to": 0.45 }
+      ]
+    },
+    {
+      "number": 5, "beat": "spannungsaufbau", "title": "Landung in der Zukunft", "background": "zukunftsstadt", "camera": "pan-right",
+      "characters": [ { "id": "lena", "position": 0.3, "entrance": "fall" }, { "id": "mia", "position": 0.7, "entrance": "fall" } ],
+      "lines": [
+        { "speaker": "mia", "text": "Wow! Hier fliegen ja die Autos!", "emotion": "happy", "action": "cheer" },
+        { "speaker": "lena", "text": "Und nirgends ein Opa mit Strickweste.", "emotion": "neutral", "action": "shrug" },
+        { "speaker": "mia", "text": "Vielleicht im Amt für verlorene Zeitreisende?", "emotion": "neutral", "action": "gesture" }
+      ]
+    },
+    {
+      "number": 6, "beat": "hoehepunkt", "title": "Im Zeitamt", "background": "zeitamt", "camera": "static",
+      "characters": [ { "id": "lena", "position": 0.2 }, { "id": "karl", "position": 0.5 }, { "id": "mia", "position": 0.8 } ],
+      "lines": [
+        { "speaker": "karl", "text": "Da seid ihr ja! Ich warte hier schon seit dreihundert Jahren.", "emotion": "surprised" },
+        { "speaker": "lena", "text": "Papa, du bist vor fünf Minuten verschwunden.", "emotion": "neutral", "action": "gesture" },
+        { "speaker": "karl", "text": "Ach so. Dann war es wohl die kurze Schlange.", "emotion": "happy", "action": "shrug" },
+        { "speaker": "mia", "text": "Opa, wie kommen wir wieder nach Hause?", "emotion": "neutral" }
+      ]
+    },
+    {
+      "number": 7, "beat": "aufloesung", "title": "Der Rückweg", "background": "zeitamt", "camera": "pull-out",
+      "characters": [ { "id": "karl", "position": 0.35 }, { "id": "mia", "position": 0.75 } ],
+      "props": [ { "type": "portal", "appearAtLine": 1 } ],
+      "lines": [
+        { "speaker": "karl", "text": "Ganz einfach. Wir drücken den Knopf für mittelbraun.", "emotion": "happy", "action": "gesture" },
+        { "speaker": "mia", "text": "Opa, das ist doch der Toasterknopf!", "emotion": "surprised" }
+      ]
+    },
+    {
+      "number": 8, "beat": "abschluss", "title": "Frühstück", "background": "wohnzimmer", "camera": "push-in",
+      "characters": [ { "id": "lena", "position": 0.2, "entrance": "fall" }, { "id": "karl", "position": 0.5, "entrance": "fall" }, { "id": "mia", "position": 0.8, "entrance": "fall" } ],
+      "lines": [
+        { "speaker": "lena", "text": "Zu Hause. Und keiner fasst mehr den Toaster an.", "emotion": "neutral", "action": "shrug" },
+        { "speaker": "karl", "text": "Einverstanden. Wer möchte einen Toast aus dem Jahr zweitausendfünfhundert?", "emotion": "happy", "action": "cheer" },
+        { "speaker": "mia", "text": "Ich! Aber nur mittelbraun.", "emotion": "happy", "action": "cheer" }
+      ]
+    }
+  ]
+}

@@ -34,6 +34,7 @@ final class MainWindow {
                         () -> show(Area.GENERATOR));
                 case GENERATOR -> generator;
                 case INTEGRATIONS -> new IntegrationsPage(services);
+                case CHARACTER_STUDIO -> new CharacterStudioPage(services);
                 case SETTINGS -> new SettingsPage(services);
                 default -> new PlaceholderPage(area);
             });
@@ -63,7 +64,7 @@ final class MainWindow {
         }
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
-        Label version = new Label("Meilenstein 4");
+        Label version = new Label("Meilenstein 5");
         version.getStyleClass().add("muted");
         nav.getChildren().addAll(spacer, version);
         // Ein Klick auf den aktiven Eintrag darf die Auswahl nicht aufheben.
@@ -85,6 +86,9 @@ final class MainWindow {
     }
 
     void show(Area area) {
+        if (current != null && current != area) {
+            pages.get(current).hidden();
+        }
         current = area;
         Page page = pages.get(area);
         Node node = page.view();

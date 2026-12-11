@@ -8,6 +8,11 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Region;
+import de.acf.core.character.AgeGroup;
+import de.acf.core.character.BodyType;
+import de.acf.core.character.BottomStyle;
+import de.acf.core.character.HairStyle;
+import de.acf.core.character.TopStyle;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
@@ -47,6 +52,30 @@ class ScreenshotTour {
         FxTestSupport.assumeTools(config);
         FxTestSupport.App app = FxTestSupport.open(config);
         try {
+            // Character Studio: drei Figuren über die Oberfläche anlegen (wie ein Nutzer).
+            run(() -> app.<ToggleButton>find("nav-character_studio").fire());
+            FxTestSupport.waitUntil("Figurenliste", Duration.ofSeconds(10),
+                    () -> app.<javafx.scene.control.ListView<?>>find("figurenliste").getItems().size() == 2);
+            createFigure(app, new Figure("Mia", "Kind mit wilden Locken und gelbem Kapuzenpulli",
+                    "neugierig, vorlaut, liebt Toast", BodyType.SLIM, AgeGroup.CHILD, HairStyle.CURLY, TopStyle.HOODIE,
+                    BottomStyle.SHORTS, "#F5C6A5", "#2B1B14", "#F2C230", "#2F4858", "#E94B3C", "#3B6EA5", "kerstin",
+                    "#FFD166"), 3);
+            createFigure(app, new Figure("Opa Karl", "älterer Erfinder mit Glatze, Hemd und Hosenträger-Gemüt",
+                    "zerstreut, herzlich, erfindet ständig etwas", BodyType.STURDY, AgeGroup.SENIOR, HairStyle.BALD,
+                    TopStyle.SHIRT, BottomStyle.PANTS, "#EDBB99", "#BFC5CC", "#7FB3D5", "#5D4E3A", "#4A3428",
+                    "#4F6D3A", "thorsten", "#A0E7A0"), 4);
+            createFigure(app, new Figure("Lena", "junge Mutter mit langen roten Haaren und Ringelpulli",
+                    "vernünftig, trocken humorvoll", BodyType.AVERAGE, AgeGroup.ADULT, HairStyle.LONG,
+                    TopStyle.SWEATER, BottomStyle.SKIRT, "#C68E6A", "#A8432A", "#2E86AB", "#33334D", "#F7F7F7",
+                    "#3F2A1E", "kerstin", "#FFB3C7"), 5);
+            run(() -> {
+                app.<ToggleButton>find("test-talk").fire();
+                app.<ToggleButton>find("vorschau-abspielen").fire();
+            });
+            Thread.sleep(1500);
+            shot(app, target, "08-character-studio.png");
+            run(() -> app.<ToggleButton>find("vorschau-abspielen").fire());
+
             // Video Generator mit Thema: Kostenschätzung vor dem Start (ohne Schlüssel).
             run(() -> {
                 app.<ToggleButton>find("nav-generator").fire();
@@ -54,9 +83,11 @@ class ScreenshotTour {
             });
             shot(app, target, "02-video-generator.png");
 
-            // Lauf mit der Beispielgeschichte (lokaler Test ohne KI-Anbieter).
+            // Lauf mit der Story der drei neuen Figuren (lokaler Test ohne KI-Anbieter).
+            Path story = FxTestSupport.root().resolve("demo/m5-figuren/story.json");
             run(() -> {
-                app.<RadioButton>find("quelle-beispiel").fire();
+                app.<RadioButton>find("quelle-datei").fire();
+                app.<TextField>find("story-datei").setText(story.toString());
                 app.<Button>find("start").fire();
             });
             FxTestSupport.waitUntil("Bilder rendern", Duration.ofMinutes(3),
@@ -65,6 +96,10 @@ class ScreenshotTour {
             shot(app, target, "03-generator-fortschritt.png");
 
             FxTestSupport.waitUntil("Ergebnis", Duration.ofMinutes(15), () -> app.find("ergebnis").isVisible());
+            System.out.println("ERGEBNIS: " + onFx(() -> app.<javafx.scene.control.Label>find("ergebnis-meldung")
+                    .getText()));
+            new de.acf.persistence.VideoRepository(app.services().database()).forRun(1)
+                    .forEach(v -> System.out.println("VIDEO: " + v.path()));
             VideoPlayerPane player = app.find("videoplayer");
             boolean playable = onFx(player::playable);
             if (playable) {
@@ -91,11 +126,51 @@ class ScreenshotTour {
                     () -> !FxTestSupport.texts(app.find("programme")).isEmpty());
             shot(app, target, "06-einstellungen.png");
 
-            run(() -> app.<ToggleButton>find("nav-character_studio").fire());
+            run(() -> app.<ToggleButton>find("nav-library").fire());
             shot(app, target, "07-kommt-in-meilenstein.png");
         } finally {
             app.close();
         }
+    }
+
+    record Figure(String name, String description, String personality, BodyType body, AgeGroup age,
+                  HairStyle hair, TopStyle top, BottomStyle bottom, String skin, String hairColor, String topColor,
+                  String bottomColor, String shoes, String eyes, String voice, String subtitle) {
+    }
+
+    private static <T> void choose(FxTestSupport.App app, String id, T value) {
+        javafx.scene.control.ComboBox<Choice<T>> combo = app.find(id);
+        combo.setValue(combo.getItems().stream().filter(c -> c.value() == value).findFirst().orElseThrow());
+    }
+
+    private static void color(FxTestSupport.App app, String id, String hex) {
+        app.<javafx.scene.control.ColorPicker>find(id).setValue(javafx.scene.paint.Color.web(hex));
+    }
+
+    /** Legt eine Figur im Character Studio an, so wie ein Nutzer es tun würde. */
+    private static void createFigure(FxTestSupport.App app, Figure f, int expectedCount) {
+        run(() -> {
+            app.<Button>find("figur-neu").fire();
+            app.<TextField>find("figur-name").setText(f.name());
+            app.<TextField>find("figur-beschreibung").setText(f.description());
+            app.<TextField>find("figur-persoenlichkeit").setText(f.personality());
+            choose(app, "koerperform", f.body());
+            choose(app, "alter", f.age());
+            choose(app, "frisur", f.hair());
+            choose(app, "oberteil", f.top());
+            choose(app, "unterteil", f.bottom());
+            color(app, "farbe-skin", f.skin());
+            color(app, "farbe-hair", f.hairColor());
+            color(app, "farbe-top", f.topColor());
+            color(app, "farbe-bottom", f.bottomColor());
+            color(app, "farbe-shoes", f.shoes());
+            color(app, "farbe-eyes", f.eyes());
+            color(app, "farbe-untertitel", f.subtitle());
+            app.<javafx.scene.control.ComboBox<String>>find("figur-stimme").setValue(f.voice());
+            app.<Button>find("figur-speichern").fire();
+        });
+        FxTestSupport.waitUntil("Figur gespeichert", Duration.ofSeconds(10),
+                () -> app.<javafx.scene.control.ListView<?>>find("figurenliste").getItems().size() == expectedCount);
     }
 
     /** Fenster so hoch wie die Seite, dann Bild der ganzen Szene. */

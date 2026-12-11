@@ -45,7 +45,6 @@ class MainWindowTest {
                                 + "zugeordnet"));
             }
         }
-        assertThat(Area.CHARACTER_STUDIO.milestone).isEqualTo("Meilenstein 5");
         assertThat(Area.LIBRARY.milestone).isEqualTo("Meilenstein 9");
         assertThat(Area.AUTOMATIONS.milestone).isEqualTo("Meilenstein 10");
         assertThat(Area.ANALYTICS.milestone).isEqualTo("Meilenstein 12");

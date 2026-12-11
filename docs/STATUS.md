@@ -1,12 +1,52 @@
 # Status
 
-Stand nach **Meilenstein 4 – Desktop-Oberfläche (JavaFX) mit Video Generator** (2026-12-03).
+Stand nach **Meilenstein 5 – Character-System und Character Studio** (2026-12-11).
 
 **Die Anbindung an Claude ist ungetestet gegen die echte API** – in der Entwicklungsumgebung war
 kein Anthropic-Schlüssel hinterlegt. Getestet wurde gegen einen lokalen Mock-Server.
 Videos aus Meilenstein 1 und aus dem Fallback sind ein **lokaler Test ohne KI-Anbieter**.
 
 ## Funktioniert
+
+- (M5, 2026-12-11) Figuren-Format 2 (`core`): Körperform (schlank, normal, kräftig), Altersdarstellung (Kind,
+  Erwachsen, Senior), Frisur, Ober- und Unterteil, Farben (Haut, Haare, Oberteil, Unterteil, Schuhe, Augen),
+  Stimme, Beschreibung, Persönlichkeit; `formatVersion` (Dateiformat) und `presetVersion` (Version der Figur).
+  Dateien im alten Format 1 werden beim Lesen umgewandelt, neuere Formate verständlich abgelehnt.
+- (M5, 2026-12-11) Parametrisierbare Vektorteile: 6 Frisuren (strubbelig, kurz mit Scheitel, lang, Locken, Dutt,
+  Glatze), 3 Körperformen, 3 Altersstufen (Kind: kürzerer Körper, relativ größerer Kopf; Senior: Falten, leicht
+  gebeugt), 4 Oberteile (T-Shirt, Kapuzenpulli, Hemd, Ringelpulli), 3 Unterteile (lange Hose, kurze Hose, Rock).
+  Schattierungen werden aus den Grundfarben berechnet (Max sieht dadurch minimal anders schattiert aus als in M1).
+- (M5, 2026-12-11) Konsistenz: Die Zeichnung hängt nur von Figur und Pose ab. Getestet: dieselbe Figur mit gleicher
+  Pose ist in zwei Szenen einer Story pixelgleich, ebenso nach dem Laden aus gespeichertem JSON und an anderer
+  Bildposition.
+- (M5, 2026-12-11) Figuren in der Datenbank (Migration `V3__figuren.sql`, Tabelle `character_presets`): jede
+  gespeicherte Änderung erhöht die Version; mitgelieferte Figuren (Max, NOVA) bleiben im Programm und sind nicht
+  überschreibbar. Jede Story speichert die verwendete Version jeder Figur; der QA-Bericht nennt sie.
+- (M5, 2026-12-11) Pipeline, Kommandozeile und Desktop verwenden mitgelieferte und eigene Figuren; unbekannte Figuren
+  in einer Story-Datei werden vor dem Rendern verständlich gemeldet (mit Liste der vorhandenen).
+- (M5, 2026-12-11) Stimme fest pro Figur: Die Story kann sie nicht ändern; das Character Studio bietet die
+  installierten Piper-Stimmen an.
+- (M5, 2026-12-11) Character Director: Claude sieht alle Figuren (mit Aussehen und Persönlichkeit) und kann mit
+  `"preset": "neu"` plus Beschreibung höchstens zwei neue anfordern. Normaler Code prüft zuerst, ob eine vorhandene
+  Figur passt (gleicher Name oder sehr ähnliche Beschreibung); nur für die übrigen gestaltet Claude in genau einem
+  zusätzlichen Aufruf die Figuren (strukturierte Ausgabe mit Aufzählungen). Ungültige Einzelwerte ersetzt der Code,
+  neue Figuren werden gespeichert und sind in den Längenkorrekturen und allen späteren Videos verfügbar. Die
+  Kostenschätzung rechnet den zusätzlichen Aufruf in die Obergrenze ein.
+- (M5, 2026-12-11) Character Studio (Desktop): Liste aller Figuren, Editor mit allen Bausteinen, Farbwählern,
+  Stimme, Untertitelfarbe und Größe; Live-Vorschau mit der Video-Engine bei jeder Änderung; Animations-Test
+  Stehen, Gehen, Sprechen (Mund nach Testsignal, ohne Ton), Emotion neutral/glücklich/überrascht, abspielbar in
+  drei Hintergründen; Speichern (neue Version), Duplizieren, Löschen mit Rückfrage (nennt die Zahl der Storys, in
+  denen die Figur vorkommt), Importieren aus JSON, Warnung bei ungespeicherten Änderungen. Mitgelieferte Figuren
+  sind schreibgeschützt.
+- (M5, 2026-12-11) Drei Figuren über das Character Studio angelegt (Lena, Opa Karl, Mia – per UI-Automatisierung wie
+  ein Nutzer) und über den Video Generator gemeinsam in einem Video gerendert (lokaler Test ohne KI-Anbieter):
+  82,6 s, 1080x1920, 30 fps, H.264 + AAC, 31 Untertitel, alle 13 QA-Prüfungen bestanden, keine Schwarzbilder.
+  Vier Standbilder angesehen: alle drei Figuren gemeinsam im Bild, in jeder Szene gleich aussehend, in Bewegung.
+  Video (CRF 27, 13,5 MB), Untertitel, Story, Figuren und Standbilder in `demo/m5-figuren/`.
+- (M5, 2026-12-11) `./gradlew build` grün: 205 Tests (28 neu in M5: Figuren-Format und Umwandlung, Bibliothek,
+  Rig-Galerie aller Bausteine, Fußpunkt, Kinderproportionen, Pixel-Konsistenz, Repository mit Versionen, Migration
+  V3, Character Director mit Mock-Server (neue Figur, Wiederverwendung, Korrektur, Korrekturrunden, Ersatzwerte,
+  Obergrenze), Workflow mit eigener und neu bestellter Figur, Character Studio (UI)).
 
 - (M4, 2026-12-03) Neues Modul `app-desktop` (JavaFX 21.0.13, Dark Mode mit gemeinsamem Theme `theme.css` für
   Fenster und Dialoge). Start: `./gradlew :app-desktop:run` (Windows: `gradlew.bat :app-desktop:run`).
@@ -160,6 +200,20 @@ Videos aus Meilenstein 1 und aus dem Fallback sind ein **lokaler Test ohne KI-An
 
 ## Eingeschränkt
 
+- (M5, 2026-12-11) **Character Director ungetestet gegen die echte API** (nur Mock-Server). Ob Claude die Option
+  „neu“ sinnvoll und sparsam nutzt, ist offen.
+- (M5, 2026-12-11) Es gibt nur zwei Stimmen (thorsten, männlich; kerstin, weiblich), beide erwachsen: Kinder und
+  Senioren klingen wie Erwachsene, mehrere Figuren teilen sich eine Stimme. Bessere Stimmen und Hörprobe folgen in M7.
+- (M5, 2026-12-11) Die Ähnlichkeit „Wunsch ↔ vorhandene Figur“ vergleicht Buchstabenfolgen, nicht Bedeutungen
+  (z. B. „Oma“ vs. „ältere Frau“ wird nicht als gleich erkannt). Dann entsteht eher eine neue Figur.
+- (M5, 2026-12-11) Drohnen (NOVA) lassen sich nicht bearbeiten, duplizieren oder importieren; neue Figuren sind
+  immer Menschen. Kein Geschlechtsmerkmal im Format – Aussehen entsteht nur über Frisur, Kleidung und Farben.
+- (M5, 2026-12-11) Mit drei Figuren in einer Szene schneidet die Kamera bei Nahaufnahmen des Sprechers die äußeren
+  Figuren teilweise an (Kameraführung wird in M6 ausgebaut).
+- (M5, 2026-12-11) Wird eine Figur gelöscht, lassen sich Storys mit ihr nicht mehr neu rendern (fertige Videos bleiben).
+  Ältere Versionen einer Figur werden nicht aufbewahrt, nur die Versionsnummer in der Story.
+- (M5, 2026-12-11) **Character Studio unter Windows ungetestet** (wie die übrige Desktop-App).
+
 - (M4, 2026-12-03) **Desktop-App unter Windows ungetestet** (entwickelt und getestet unter Linux: headless mit Monocle
   und echter Start unter Xvfb/GTK). Insbesondere ungetestet: Darstellung mit Segoe UI, Wiedergabe mit dem
   Windows-Mediensystem, „Mit Standardplayer öffnen“ (HostServices), Datei-/Ordnerauswahl, Speichern in der
@@ -232,8 +286,8 @@ Videos aus Meilenstein 1 und aus dem Fallback sind ein **lokaler Test ohne KI-An
 
 ## Fehlt noch
 
-- Echter Test von `acf generieren` und des Video Generators mit einem Anthropic-Schlüssel und ein Claude-Demo-Video in `demo/` (sobald ein Schlüssel hinterlegt ist)
-- Character Studio, weitere Figuren – M5; Ausbau der Animations-Engine – M6
+- Echter Test von `acf generieren`, des Video Generators und des Character Directors mit einem Anthropic-Schlüssel und ein Claude-Demo-Video in `demo/` (sobald ein Schlüssel hinterlegt ist)
+- Ausbau der Animations-Engine (mehr Emotionen und Gesten, Kamera bei drei Figuren) – M6
 - Cloud-Stimmen und besseres Lip-Sync – M7; Musik, Soundeffekte, TikTok-Untertitel – M8
 - Render-Warteschlange, Video Library, Cartoon Studio – M9; Autopilot und Budget – M10
 - Connector Hub – M11; Analytics, Kostenmanagement, Content Planner – M12; Installer – M13

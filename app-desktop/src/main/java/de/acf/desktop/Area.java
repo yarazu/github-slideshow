@@ -10,9 +10,7 @@ enum Area {
     CARTOON_STUDIO("Cartoon Studio", "Meilenstein 9",
             "Szenenliste eines Projekts; Dialog, Figur, Hintergrund, Animation, Dauer und Untertitel pro Szene "
                     + "bearbeiten; einzelne Szene als Vorschau rendern; Video neu rendern."),
-    CHARACTER_STUDIO("Character Studio", "Meilenstein 5",
-            "Eigene Figuren mit Live-Vorschau erstellen (Körperform, Frisur, Kleidung, Farben, Stimme), "
-                    + "Animations-Test, Speichern, Duplizieren, Löschen."),
+    CHARACTER_STUDIO("Character Studio", null, null),
     STORY_STUDIO("Story Studio", "",
             "Storys von Hand schreiben und bearbeiten. Dieser Bereich ist noch keinem Meilenstein zugeordnet. "
                     + "Bis dahin: Story-Datei (JSON) im Video Generator unter „Skriptquelle: Story-Datei“ "

@@ -1,0 +1,26 @@
+{
+  "formatVersion" : 2,
+  "presetVersion" : 1,
+  "id" : "mia",
+  "name" : "Mia",
+  "rig" : "human",
+  "description" : "Kind mit wilden Locken und gelbem Kapuzenpulli",
+  "personality" : "neugierig, vorlaut, liebt Toast",
+  "voice" : "kerstin",
+  "subtitleColor" : "#FFD166",
+  "scale" : 1.0,
+  "outlineWidth" : 7.0,
+  "body" : "slim",
+  "age" : "child",
+  "hairStyle" : "curly",
+  "top" : "hoodie",
+  "bottom" : "shorts",
+  "colors" : {
+    "bottom" : "#2F4858",
+    "eyes" : "#3B6EA5",
+    "hair" : "#2B1B14",
+    "shoes" : "#E94B3C",
+    "skin" : "#F5C6A5",
+    "top" : "#F2C230"
+  }
+}
