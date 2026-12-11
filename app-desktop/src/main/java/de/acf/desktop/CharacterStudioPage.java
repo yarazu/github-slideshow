@@ -229,7 +229,7 @@ final class CharacterStudioPage implements Page {
         preview.setPreserveRatio(true);
         FlowPane motionButtons = new FlowPane(6, 6);
         for (FigurePreview.Motion motion : FigurePreview.Motion.values()) {
-            ToggleButton button = new ToggleButton(motion.label);
+            ToggleButton button = new ToggleButton(motion.emotion() ? "Emotion: " + motion.label : motion.label);
             button.setId("test-" + motion.name().toLowerCase(Locale.ROOT));
             button.setUserData(motion);
             button.setToggleGroup(motions);
@@ -627,7 +627,7 @@ final class CharacterStudioPage implements Page {
                 FigurePreview built = new FigurePreview(shown, motion, bg);
                 animation.set(built);
                 if (!animate) {
-                    show(built.render(motion == FigurePreview.Motion.WALK ? 2.0 : 1.4));
+                    show(built.render(motion.stillTime()));
                 }
             } catch (RuntimeException e) {
                 LOG.warn("Vorschau fehlgeschlagen", e);

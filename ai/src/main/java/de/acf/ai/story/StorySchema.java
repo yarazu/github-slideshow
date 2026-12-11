@@ -5,6 +5,10 @@ import de.acf.core.story.Action;
 import de.acf.core.story.CameraMove;
 import de.acf.core.story.Emotion;
 import de.acf.core.story.Entrance;
+import de.acf.core.story.Gesture;
+import de.acf.core.story.HeadMove;
+import de.acf.core.story.TimeOfDay;
+import de.acf.core.story.Transition;
 import de.acf.core.story.Story;
 import de.acf.core.story.StoryBeat;
 
@@ -61,7 +65,11 @@ public final class StorySchema {
                 "text", string("gesprochener Text, höchstens 160 Zeichen"),
                 "emotion", enumOf("Gesichtsausdruck", values(Emotion.values())),
                 "action", enumOf("Bewegung beim Sprechen", values(Action.values())),
-                "to", number("Zielposition 0..1, nur und immer bei action \"walk\""),
+                "to", number("Zielposition 0..1, nur bei action \"walk\" (sonst \"toward\")"),
+                "toward", string("Kennung einer Figur der Szene: Ziel bei action \"walk\" oder \"meet\""),
+                "lookAt", string("Kennung der Figur, die der Sprecher anschaut (optional)"),
+                "gesture", enumOf("Armgeste (optional)", values(Gesture.values())),
+                "head", enumOf("Kopfbewegung (optional)", values(HeadMove.values())),
                 "pauseAfter", number("Pause nach der Zeile in Sekunden, 0 bis 2 (optional)")),
                 "speaker", "text", "emotion", "action");
 
@@ -75,7 +83,10 @@ public final class StorySchema {
                 "props", array(prop, "zusätzliche Elemente (optional)"),
                 "lines", array(line, "Dialogzeilen in Sprechreihenfolge"),
                 "pauseBefore", number("Pause vor der ersten Zeile in Sekunden, 0 bis 2 (optional)"),
-                "pauseAfter", number("Pause nach der letzten Zeile in Sekunden, 0 bis 2 (optional)")),
+                "pauseAfter", number("Pause nach der letzten Zeile in Sekunden, 0 bis 2 (optional)"),
+                "transition", enumOf("Übergang in diese Szene (optional)", values(Transition.values())),
+                "time", enumOf("Tageszeit (optional)", values(TimeOfDay.values())),
+                "color", string("Hauptfarbe des Hintergrunds #RRGGBB (optional)")),
                 "number", "beat", "title", "background", "camera", "characters", "lines");
 
         Map<String, Object> wish = object(props(
