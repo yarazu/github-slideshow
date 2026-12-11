@@ -19,6 +19,14 @@ public interface Background {
     /** Zeichnet die bewegten Teile zum Zeitpunkt {@code t} (Sekunden ab Szenenbeginn). */
     void paintAnimated(Graphics2D g, double t);
 
+    /**
+     * Lichtstimmung, die über den ganzen Hintergrund gelegt wird (z. B. Nacht), oder
+     * {@code null}. Figuren liegen darüber und bleiben gut erkennbar.
+     */
+    default java.awt.Color mood() {
+        return null;
+    }
+
     /** Mittelpunkt, an dem in dieser Umgebung ein Portal erscheint. */
     Point2D portalAnchor();
 }

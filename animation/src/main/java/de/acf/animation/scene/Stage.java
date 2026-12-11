@@ -77,8 +77,11 @@ public final class Stage {
         for (int i = 0; i < timings.size(); i++) {
             SceneTiming timing = timings.get(i);
             Scene scene = timing.scene();
-            Background background = backgrounds.computeIfAbsent(scene.background(), Backgrounds::create);
-            BufferedImage layer = layers.computeIfAbsent(scene.background(), id -> renderStatic(background));
+            Scenery scenery = Scenery.of(scene.time(), scene.color());
+            String key = scene.background() + "|" + scene.time() + "|" + scene.color();
+            Background background = backgrounds.computeIfAbsent(key, k -> Backgrounds.create(scene.background(),
+                    scenery));
+            BufferedImage layer = layers.computeIfAbsent(key, k -> renderStatic(background));
             List<CharacterAnimator> characters = CharacterAnimator.forScene(timing, rigs, clips, seed);
             PortalProp portal = null;
             for (Prop prop : scene.props()) {
