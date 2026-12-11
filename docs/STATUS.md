@@ -1,12 +1,63 @@
 # Status
 
-Stand nach **Meilenstein 3 – Datenbank, Verlauf und Dublettenprüfung** (2026-12-03).
+Stand nach **Meilenstein 4 – Desktop-Oberfläche (JavaFX) mit Video Generator** (2026-12-03).
 
 **Die Anbindung an Claude ist ungetestet gegen die echte API** – in der Entwicklungsumgebung war
 kein Anthropic-Schlüssel hinterlegt. Getestet wurde gegen einen lokalen Mock-Server.
 Videos aus Meilenstein 1 und aus dem Fallback sind ein **lokaler Test ohne KI-Anbieter**.
 
 ## Funktioniert
+
+- (M4, 2026-12-03) Neues Modul `app-desktop` (JavaFX 21.0.13, Dark Mode mit gemeinsamem Theme `theme.css` für
+  Fenster und Dialoge). Start: `./gradlew :app-desktop:run` (Windows: `gradlew.bat :app-desktop:run`).
+  Navigation mit allen 11 Bereichen aus VISION; Cartoon Studio (M9), Character Studio (M5), Automationen (M10),
+  Video Library (M9), Content Planner und Analytics (M12) zeigen „Kommt in Meilenstein X“ mit dem geplanten
+  Umfang, Story Studio „noch keinem Meilenstein zugeordnet“ – keine Attrappen, keine Beispieldaten.
+- (M4, 2026-12-03) Dashboard mit echten Zahlen aus der Datenbank: Videos gesamt/heute/diese Woche (lokale
+  Zeitzone, Woche ab Montag), Läufe erfolgreich/QA nicht bestanden/fehlgeschlagen/abgebrochen (und „ohne
+  Abschluss“, falls vorhanden), KI-Kosten je Währung mit Tokens und Hinweis auf Aufrufe ohne Preis, aktive
+  Generierung, die letzten 10 Läufe. Leere Datenbank zeigt 0 bzw. „Noch keine Läufe“.
+- (M4, 2026-12-03) Video Generator: Skriptquelle (Claude aus Thema / Story-Datei / Beispielgeschichte als lokaler
+  Test ohne KI-Anbieter), Thema, Videotyp (Cartoon Story, Comedy Cartoon, Animated Explainer, Mystery Story,
+  Educational Cartoon, Eigener Stil → Genre im Prompt), Länge 60–180 s, Sprache, Format, Auflösung, Stil, Modus
+  (Schnell = Aufwand low + x264 veryfast/CRF 23, Standard = medium + medium/CRF 20, Hohe Qualität = high +
+  slow/CRF 18), Projekt, Ausgabeordner (jeder Lauf in eigenem Unterordner mit Datum/Uhrzeit), „trotzdem
+  erzeugen“ bei ähnlichem Thema. Nicht unterstützte Optionen sind sichtbar, aber gesperrt und als „noch nicht
+  implementiert“ beschriftet.
+- (M4, 2026-12-03) Kostenschätzung vor dem Start (live bei jeder Eingabe): typischer Lauf ohne Längenkorrektur
+  und Obergrenze (6 Aufrufe, zusammen höchstens 120.000 Ausgabe-Tokens), aus Prompt-Länge, Schema und Ziellänge
+  mit der Preistabelle; ohne KI „Keine KI-Kosten“. Nach dem Lauf stehen die echten Kosten im Ergebnis.
+- (M4, 2026-12-03) Fortschritt je Schritt (Story mit Claude bzw. Beispielgeschichte laden, Story prüfen,
+  Sprachausgabe, Bilder rendern und kodieren, QA) mit Balken, Zeilen-/Bildzähler, Laufzeit und Protokoll.
+  Der Lauf läuft immer in einem eigenen Thread; Fortschritt wird gebündelt an den UI-Thread übergeben.
+- (M4, 2026-12-03) „Abbrechen“ beendet den Lauf wirklich: FFmpeg-/Piper-Prozesse und eine laufende Anfrage an
+  Claude werden beendet (im UI-Test geprüft: kein FFmpeg-Prozess mehr, Lauf „abgebrochen“ in der Datenbank).
+  Beim Schließen des Fensters während eines Laufs fragt die App nach und bricht dann sauber ab.
+- (M4, 2026-12-03) Ergebnis: Meldung, QA-Prüfungen einzeln, Videodaten, KI-Kosten, Video **in der App abspielbar**
+  (JavaFX Media; unter Linux mit Null-Audiogerät bis 12,7 s abgespielt und Bild im Screenshot) sowie
+  „Mit Standardplayer öffnen“, „Ordner öffnen“, „QA-Bericht öffnen“. Geht die Wiedergabe in der App nicht,
+  erscheint eine Meldung mit Verweis auf den Standardplayer.
+- (M4, 2026-12-03) Integrationen: Anthropic-Schlüssel hinzufügen, ändern, entfernen (mit Rückfrage), Verbindung
+  testen (kostenlos, asynchron); Anzeige immer maskiert mit Quelle; verdecktes Eingabefeld wird nach dem
+  Speichern geleert; Link zur offiziellen Schlüsselseite und zur Abrechnung. Ohne sichere Ablage ist Speichern
+  gesperrt und der Grund steht daneben.
+- (M4, 2026-12-03) Einstellungen zeigt, was die App wirklich verwendet: Datenbank mit Schema-Version, gefundene
+  Programme oder die Fehlermeldung mit Installationshinweis, Modell und Preis mit Quelle.
+- (M4, 2026-12-03) Fehler als verständliche Meldungen statt Stacktrace (UI-getestet): fehlendes FFmpeg/Piper (mit
+  Installationshinweis), kein Schlüssel (mit Verweis auf Integrationen), API-Fehler von Claude (z. B. Schlüssel
+  abgelehnt), Datenbankfehler; unerwartete Fehler als Dialog mit Verweis auf `logs/acf.log`.
+- (M4, 2026-12-03) Gemeinsamer Ablauf `VideoWorkflow` (Modul `render`) für Kommandozeile und Desktop: Dublettenprüfung,
+  Story-Erzeugung, Rendern und Protokollierung an einer Stelle; die CLI verhält sich wie in M3.
+- (M4, 2026-12-03) Fehler aus M3 behoben: Story-Dateien mit Szenen ohne `title` (laut Story-Format optional)
+  scheiterten beim Speichern („NOT NULL constraint failed: scenes.title“). Neue Migration
+  `V2__szenentitel_optional.sql`; Upgrade einer M3-Datenbank mit Daten ist getestet.
+- (M4, 2026-12-03) Über die Oberfläche erzeugt (lokaler Test ohne KI-Anbieter): Beispielgeschichte → Video 100,7 s,
+  1080x1920, 30 fps, alle QA-Prüfungen bestanden, im Player der App abgespielt. Screenshots der Hauptseiten in
+  `docs/screenshots/` (`./gradlew :app-desktop:screenshots` bedient die App headless und erzeugt sie neu).
+- (M4, 2026-12-03) `./gradlew build` grün: 177 Tests (23 neu in M4, davon 11 Oberflächen-Tests headless mit
+  Monocle: Navigation, leeres Dashboard, Video aus Story-Datei bis zum Dashboard, Abbruch inkl. FFmpeg, kein
+  Schlüssel, kein FFmpeg, API-Fehler, gesperrte Optionen, Schlüssel speichern/testen/entfernen, abgelehnter
+  Schlüssel, Ablage nicht verfügbar).
 
 - (M3, 2026-12-03) Neues Modul `persistence`: SQLite (sqlite-jdbc 3.54.1.0) mit Flyway 13.13.0; Migration
   `V1__grundschema.sql` mit Tabellen für Projekte, Workflow-Läufe (Status, Dauer, Fehler), Schritte je Lauf,
@@ -109,6 +160,23 @@ Videos aus Meilenstein 1 und aus dem Fallback sind ein **lokaler Test ohne KI-An
 
 ## Eingeschränkt
 
+- (M4, 2026-12-03) **Desktop-App unter Windows ungetestet** (entwickelt und getestet unter Linux: headless mit Monocle
+  und echter Start unter Xvfb/GTK). Insbesondere ungetestet: Darstellung mit Segoe UI, Wiedergabe mit dem
+  Windows-Mediensystem, „Mit Standardplayer öffnen“ (HostServices), Datei-/Ordnerauswahl, Speichern in der
+  Windows-Anmeldeinformationsverwaltung über die Oberfläche.
+- (M4, 2026-12-03) JavaFX liegt auf dem Klassenpfad (Startklasse `Launcher`); beim Start erscheint die harmlose
+  Warnung „Unsupported JavaFX configuration: classes were loaded from 'unnamed module'“. Die passenden
+  JavaFX-Bibliotheken werden für das Betriebssystem gewählt, auf dem gebaut wird.
+- (M4, 2026-12-03) Die Kostenschätzung ist eine lokale Faustregel (≈ 3 Zeichen je Token, Story-JSON ≈ 32 Zeichen je
+  Wort, gleich viel Denken wie Story) – nicht gegen echte Abrechnungen geprüft. Die Obergrenze ist sicher, die
+  typische Angabe kann bei Aufwand „high“ deutlich überschritten werden.
+- (M4, 2026-12-03) Es läuft immer nur eine Generierung gleichzeitig (Warteschlange folgt in M9). Pfade zu Programmen
+  und Datenbank lassen sich in der App noch nicht ändern, nur über `tools/` bzw. Umgebungsvariablen.
+- (M4, 2026-12-03) Der Verbindungstest der Oberfläche ist wie in M2 nur gegen den Mock-Server geprüft
+  (**ungetestet gegen die echte API**).
+- (M4, 2026-12-03) Sprache, Format, Auflösung und Stil haben je nur eine verfügbare Option; Videotyp wirkt nur als
+  Genre-Angabe im Prompt.
+
 - (M3, 2026-12-03) **Datenbank unter Windows ungetestet** (sqlite-jdbc bringt die native Bibliothek für Windows mit;
   geprüft nur unter Linux). Der Standardort `daten/acf.db` ist relativ zum Arbeitsordner; ein fester Ort im
   Benutzerprofil folgt mit der Oberfläche bzw. dem Installer.
@@ -164,9 +232,10 @@ Videos aus Meilenstein 1 und aus dem Fallback sind ein **lokaler Test ohne KI-An
 
 ## Fehlt noch
 
-- Echter Test von `acf generieren` mit einem Anthropic-Schlüssel und ein Claude-Demo-Video in `demo/` (sobald ein Schlüssel hinterlegt ist)
-- Desktop-Oberfläche (JavaFX) mit Video Generator – M4
+- Echter Test von `acf generieren` und des Video Generators mit einem Anthropic-Schlüssel und ein Claude-Demo-Video in `demo/` (sobald ein Schlüssel hinterlegt ist)
 - Character Studio, weitere Figuren – M5; Ausbau der Animations-Engine – M6
 - Cloud-Stimmen und besseres Lip-Sync – M7; Musik, Soundeffekte, TikTok-Untertitel – M8
 - Render-Warteschlange, Video Library, Cartoon Studio – M9; Autopilot und Budget – M10
 - Connector Hub – M11; Analytics, Kostenmanagement, Content Planner – M12; Installer – M13
+- Desktop-App unter Windows ausprobieren (Start, Wiedergabe, Schlüsselablage, Standardplayer)
+- Story Studio: noch keinem Meilenstein zugeordnet

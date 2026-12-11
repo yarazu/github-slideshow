@@ -59,7 +59,7 @@ class HistoryCommandsTest {
             long storyId = new StoryRepository(db).save(project, journal.runId(), StorySource.AI, topic, story,
                     StoryJson.toJson(story), 91.2, now);
             long videoId = new VideoRepository(db).save(new VideoRepository.NewVideo(journal.runId(), storyId, video,
-                    subtitles, 91.4, 1080, 1920, 30, 12_300_000, true, GenerateCommand.AI_LABEL), now);
+                    subtitles, 91.4, 1080, 1920, 30, 12_300_000, true, de.acf.render.workflow.VideoWorkflow.AI_LABEL), now);
             journal.finish(RunStatus.SUCCEEDED, null);
             return new Seeded(journal.runId(), storyId, videoId, video, subtitles);
         }
