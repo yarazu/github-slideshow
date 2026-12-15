@@ -273,12 +273,15 @@ public final class OpenAiTts implements TtsProvider {
             cause = cause.getCause();
         }
         if (cause instanceof OpenAIServiceException service) {
-            String message = service.body().asObject()
-                    .flatMap(o -> java.util.Optional.ofNullable(o.get("error")))
-                    .flatMap(e -> e.asObject())
-                    .flatMap(e -> java.util.Optional.ofNullable(e.get("message")))
-                    .flatMap(m -> m.asString())
-                    .orElse(null);
+            String message = null;
+            try {
+                JsonNode body = service.body().convert(JsonNode.class);
+                if (body != null && body.path("error").path("message").isTextual()) {
+                    message = body.path("error").path("message").asText();
+                }
+            } catch (RuntimeException ignored) {
+                // Antwort ohne verwertbaren Fehlertext
+            }
             LOG.info("OpenAI-Fehler HTTP {}", service.statusCode());
             return TtsHttp.status("OpenAI", service.statusCode(), message, KEY_HINT);
         }
