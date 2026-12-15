@@ -1,16 +1,80 @@
 {
   "currency": "USD",
-  "source": "https://platform.claude.com/docs/en/about-claude/pricing",
-  "retrieved": "2026-12-03",
-  "comment": "Standardpreise der Claude API (Erstanbieter, global, ohne Batch/Fast Mode/Datenresidenz) je Million Tokens. cacheWritePerMTok = 5-Minuten-Cache. Bei Preisänderungen diese Datei anpassen; der Code enthält keine Preise.",
+  "source": "https://platform.claude.com/docs/en/about-claude/pricing ; https://elevenlabs.io/pricing/api ; https://developers.openai.com/api/docs/pricing",
+  "retrieved": "2026-12-11",
+  "comment": "Standardpreise ohne Steuern. Anthropic (abgerufen 2026-12-03): je Million Tokens, Erstanbieter, global, ohne Batch/Fast Mode/Datenresidenz; cacheWritePerMTok = 5-Minuten-Cache. ElevenLabs (abgerufen 2026-12-11): API-Listenpreis je 1.000 Zeichen x 1000 = je Million Zeichen; Abos rechnen in Credits ab. OpenAI (abgerufen 2026-12-11): tts-1/tts-1-hd je Million Zeichen, gpt-4o-mini-tts je Million Text-Eingabe- bzw. Audio-Ausgabe-Tokens; diese Modelle werden laut https://developers.openai.com/api/docs/deprecations am 2027-01-06 abgeschaltet. Bei Preisänderungen diese Datei anpassen; der Code enthält keine Preise.",
   "providers": {
     "anthropic": {
-      "claude-opus-5-5": { "inputPerMTok": 4.00, "outputPerMTok": 20.00, "cacheWritePerMTok": 5.00, "cacheReadPerMTok": 0.20 },
-      "claude-opus-5": { "inputPerMTok": 5.00, "outputPerMTok": 25.00, "cacheWritePerMTok": 6.25, "cacheReadPerMTok": 0.50 },
-      "claude-sonnet-5-5": { "inputPerMTok": 2.00, "outputPerMTok": 10.00, "cacheWritePerMTok": 2.50, "cacheReadPerMTok": 0.10 },
-      "claude-sonnet-5": { "inputPerMTok": 2.00, "outputPerMTok": 10.00, "cacheWritePerMTok": 2.50, "cacheReadPerMTok": 0.20 },
-      "claude-haiku-5-5": { "inputPerMTok": 0.10, "outputPerMTok": 0.50, "cacheWritePerMTok": 0.125, "cacheReadPerMTok": 0.01, "note": "Preise für Prompts bis 100.000 Tokens; darüber 0.50/2.50/0.625/0.05" },
-      "claude-fable-5-2": { "inputPerMTok": 8.00, "outputPerMTok": 40.00, "cacheWritePerMTok": 10.00, "cacheReadPerMTok": 0.20 }
+      "claude-opus-5-5": {
+        "inputPerMTok": 4.0,
+        "outputPerMTok": 20.0,
+        "cacheWritePerMTok": 5.0,
+        "cacheReadPerMTok": 0.2
+      },
+      "claude-opus-5": {
+        "inputPerMTok": 5.0,
+        "outputPerMTok": 25.0,
+        "cacheWritePerMTok": 6.25,
+        "cacheReadPerMTok": 0.5
+      },
+      "claude-sonnet-5-5": {
+        "inputPerMTok": 2.0,
+        "outputPerMTok": 10.0,
+        "cacheWritePerMTok": 2.5,
+        "cacheReadPerMTok": 0.1
+      },
+      "claude-sonnet-5": {
+        "inputPerMTok": 2.0,
+        "outputPerMTok": 10.0,
+        "cacheWritePerMTok": 2.5,
+        "cacheReadPerMTok": 0.2
+      },
+      "claude-haiku-5-5": {
+        "inputPerMTok": 0.1,
+        "outputPerMTok": 0.5,
+        "cacheWritePerMTok": 0.125,
+        "cacheReadPerMTok": 0.01,
+        "note": "Preise für Prompts bis 100.000 Tokens; darüber 0.50/2.50/0.625/0.05"
+      },
+      "claude-fable-5-2": {
+        "inputPerMTok": 8.0,
+        "outputPerMTok": 40.0,
+        "cacheWritePerMTok": 10.0,
+        "cacheReadPerMTok": 0.2
+      }
+    },
+    "elevenlabs": {
+      "eleven_multilingual_v2": {
+        "perMillionCharacters": 80.0
+      },
+      "eleven_v3": {
+        "perMillionCharacters": 80.0
+      },
+      "eleven_v4": {
+        "perMillionCharacters": 80.0
+      },
+      "eleven_flash_v2_5": {
+        "perMillionCharacters": 40.0
+      },
+      "eleven_turbo_v2_5": {
+        "perMillionCharacters": 40.0
+      },
+      "eleven_v4_turbo": {
+        "perMillionCharacters": 40.0
+      }
+    },
+    "openai": {
+      "gpt-4o-mini-tts": {
+        "inputPerMTok": 0.6,
+        "outputPerMTok": 12.0,
+        "note": "Eingabe = Text-Tokens, Ausgabe = Audio-Tokens"
+      },
+      "tts-1": {
+        "perMillionCharacters": 15.0
+      },
+      "tts-1-hd": {
+        "perMillionCharacters": 30.0
+      }
     }
   }
 }

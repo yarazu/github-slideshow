@@ -30,19 +30,34 @@ public record PriceTable(String currency, String source, String retrieved, Strin
     public static final Path DEFAULT_FILE = Path.of("config", "preise.json");
 
     /**
-     * Preise eines Modells in {@link #currency()} je Million Tokens.
+     * Preise eines Modells in {@link #currency()}: je Million Tokens (Sprachmodelle,
+     * tokenbasierte Sprachausgabe) oder je Million Zeichen (zeichenbasierte Sprachausgabe).
      *
-     * @param inputPerMTok      Eingabe
-     * @param outputPerMTok     Ausgabe
-     * @param cacheWritePerMTok Schreiben in den Prompt-Cache (5 Minuten)
-     * @param cacheReadPerMTok  Lesen aus dem Prompt-Cache
-     * @param note              Hinweis, z. B. Preisstufen (optional)
+     * @param inputPerMTok          Eingabe
+     * @param outputPerMTok         Ausgabe
+     * @param cacheWritePerMTok     Schreiben in den Prompt-Cache (5 Minuten; optional)
+     * @param cacheReadPerMTok      Lesen aus dem Prompt-Cache (optional)
+     * @param note                  Hinweis, z. B. Preisstufen (optional)
+     * @param perMillionCharacters  Preis je Million gesprochener Zeichen (Sprachausgabe; optional)
      */
     public record ModelPrice(Double inputPerMTok, Double outputPerMTok, Double cacheWritePerMTok,
-                             Double cacheReadPerMTok, String note) {
+                             Double cacheReadPerMTok, String note, Double perMillionCharacters) {
+
+        public ModelPrice(Double inputPerMTok, Double outputPerMTok, Double cacheWritePerMTok,
+                          Double cacheReadPerMTok, String note) {
+            this(inputPerMTok, outputPerMTok, cacheWritePerMTok, cacheReadPerMTok, note, null);
+        }
 
         boolean valid() {
-            return valid(inputPerMTok) && valid(outputPerMTok) && valid(cacheWritePerMTok) && valid(cacheReadPerMTok);
+            if (perMillionCharacters != null) {
+                return valid(perMillionCharacters) && inputPerMTok == null && outputPerMTok == null;
+            }
+            return valid(inputPerMTok) && valid(outputPerMTok) && optional(cacheWritePerMTok)
+                    && optional(cacheReadPerMTok);
+        }
+
+        private static boolean optional(Double value) {
+            return value == null || valid(value);
         }
 
         private static boolean valid(Double value) {
@@ -90,8 +105,8 @@ public record PriceTable(String currency, String source, String retrieved, Strin
         }
         providers.forEach((provider, models) -> models.forEach((model, price) -> {
             if (price == null || !price.valid()) {
-                errors.add(provider + "/" + model + ": inputPerMTok, outputPerMTok, cacheWritePerMTok und "
-                        + "cacheReadPerMTok müssen angegeben und >= 0 sein.");
+                errors.add(provider + "/" + model + ": entweder perMillionCharacters oder inputPerMTok und "
+                        + "outputPerMTok (dazu optional cacheWritePerMTok, cacheReadPerMTok) angeben, alle >= 0.");
             }
         }));
         return errors;
@@ -101,12 +116,38 @@ public record PriceTable(String currency, String source, String retrieved, Strin
         return Optional.ofNullable(providers.getOrDefault(provider, Map.of()).get(model));
     }
 
-    /** Kosten eines Aufrufs; leer, wenn das Modell nicht in der Tabelle steht. */
+    /** Kosten eines Aufrufs; leer, wenn das Modell nicht (tokenbasiert) in der Tabelle steht. */
     public Optional<Double> cost(TokenUsage usage) {
-        return price(usage.provider(), usage.model()).map(p ->
-                (usage.inputTokens() * p.inputPerMTok()
-                        + usage.outputTokens() * p.outputPerMTok()
-                        + usage.cacheWriteTokens() * p.cacheWritePerMTok()
-                        + usage.cacheReadTokens() * p.cacheReadPerMTok()) / 1_000_000.0);
+        return price(usage.provider(), usage.model()).filter(p -> p.inputPerMTok() != null).flatMap(p -> {
+            if ((usage.cacheWriteTokens() > 0 && p.cacheWritePerMTok() == null)
+                    || (usage.cacheReadTokens() > 0 && p.cacheReadPerMTok() == null)) {
+                return Optional.empty();
+            }
+            return Optional.of((usage.inputTokens() * p.inputPerMTok()
+                    + usage.outputTokens() * p.outputPerMTok()
+                    + usage.cacheWriteTokens() * zero(p.cacheWritePerMTok())
+                    + usage.cacheReadTokens() * zero(p.cacheReadPerMTok())) / 1_000_000.0);
+        });
+    }
+
+    /**
+     * Kosten einer Sprachausgabe: je Zeichen, wenn so bepreist, sonst nach Tokens; leer, wenn
+     * das Modell nicht in der Tabelle steht oder Tokens fehlen.
+     */
+    public Optional<Double> speechCost(String provider, String model, long characters, Long inputTokens,
+                                       Long outputTokens) {
+        return price(provider, model).flatMap(p -> {
+            if (p.perMillionCharacters() != null) {
+                return Optional.of(characters * p.perMillionCharacters() / 1_000_000.0);
+            }
+            if (inputTokens == null || outputTokens == null) {
+                return Optional.empty();
+            }
+            return Optional.of((inputTokens * p.inputPerMTok() + outputTokens * p.outputPerMTok()) / 1_000_000.0);
+        });
+    }
+
+    private static double zero(Double value) {
+        return value == null ? 0 : value;
     }
 }

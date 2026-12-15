@@ -10,6 +10,7 @@ plugins {
 dependencies {
     api(project(":core"))
     implementation(libs.anthropic.java)
+    implementation(libs.openai.java)
     implementation(libs.jackson.databind)
     implementation(libs.java.keyring)
 }

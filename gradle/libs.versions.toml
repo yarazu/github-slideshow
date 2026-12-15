@@ -7,6 +7,8 @@ junit = "5.14.5"
 assertj = "3.27.7"
 # Offizielles Anthropic-Java-SDK: https://platform.claude.com/docs/en/api/sdks/java
 anthropic = "3.16.0"
+# Offizielles OpenAI-Java-SDK (Sprachausgabe), https://github.com/openai/openai-java
+openai = "5.0.1"
 # Windows Credential Manager (über JNA), Begründung in docs/INTEGRATIONEN.md
 java-keyring = "1.0.4"
 # SQLite-Treiber: https://github.com/xerial/sqlite-jdbc
@@ -23,6 +25,7 @@ sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }
 flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
 monocle = { module = "org.testfx:openjfx-monocle", version.ref = "monocle" }
 anthropic-java = { module = "com.anthropic:anthropic-java", version.ref = "anthropic" }
+openai-java = { module = "com.openai:openai-java", version.ref = "openai" }
 java-keyring = { module = "com.github.javakeyring:java-keyring", version.ref = "java-keyring" }
 jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
