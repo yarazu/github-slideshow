@@ -1,0 +1,34 @@
+QA-Bericht – AI Content Factory Pro
+===================================
+Lokaler Test ohne KI-Anbieter: Sprachausgabe mit Piper, keine Cloud-Dienste.
+
+Erstellt:   2026-12-15 06:56:24
+Story:      Claude stellt sich vor (story.json)
+Video:      video.mp4
+Stil:       Modern 2D Cartoon
+Figuren:    Claude (claude, Version 1), Mia (mia, Version 1)
+Stimmen:    Claude = de-thorsten-low.onnx, Mia = de-kerstin-low.onnx
+FFmpeg:     ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers
+Rechenzeit: 85 s
+
+[OK]     Datei vorhanden                    video.mp4 (12.2 MB)
+[OK]     Mit ffprobe lesbar                 Format: mov,mp4,m4a,3gp,3g2,mj2
+[OK]     Mindestlänge                       88.73 s gemessen (mindestens 60 s)
+[OK]     Länge passt zum Zeitplan           88.73 s gemessen, 88.73 s geplant
+[OK]     Auflösung                          1080x1920 (erwartet 1080x1920)
+[OK]     Bildrate                           30.000 fps (erwartet 30)
+[OK]     Videocodec                         h264, yuv420p (erwartet h264, yuv420p)
+[OK]     Audiospur                          aac, 48000 Hz, 2 Kanäle (erwartet aac, 48000 Hz)
+[OK]     Keine Schwarzbilder (blackdetect)  keine schwarzen Abschnitte gemeldet
+[OK]     Ton hörbar (volumedetect)          mittlere Lautstärke -27.0 dB, Spitze -6.4 dB
+[OK]     Fehlerfrei dekodierbar             keine Dekodierfehler
+[OK]     Untertiteldatei (SRT)              40 Einträge (erwartet 40), Zeiten aufsteigend und innerhalb des Videos
+[OK]     Bewegung im Bild                   stärkste Blockänderung nach 0,5 s (Schwelle 4.0): 17.7 s: 82.4; 35.5 s: 43.6; 53.2 s: 50.4; 71.0 s: 49.2
+
+Ergebnis: alle Prüfungen bestanden.
+
+Standbilder (bitte ansehen – technische Prüfungen ersetzen keine Sichtkontrolle):
+   17.7 s  frames/standbild-1.png
+   35.5 s  frames/standbild-2.png
+   53.2 s  frames/standbild-3.png
+   71.0 s  frames/standbild-4.png

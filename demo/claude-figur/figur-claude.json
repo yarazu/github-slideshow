@@ -1,0 +1,26 @@
+{
+  "formatVersion" : 2,
+  "presetVersion" : 1,
+  "id" : "claude",
+  "name" : "Claude",
+  "rig" : "human",
+  "description" : "freundlicher Werkstatt-Bibliothekar mit schlichtem Gesicht, Ringelpulli in Terrakotta und cremefarbener Haut wie Papier",
+  "personality" : "neugierig, hilfsbereit, ehrlich, fragt erst nach und sagt offen, wenn er etwas nicht sicher weiß",
+  "voice" : "thorsten",
+  "subtitleColor" : "#E8A07E",
+  "scale" : 1.0,
+  "outlineWidth" : 7.0,
+  "body" : "average",
+  "age" : "adult",
+  "hairStyle" : "short",
+  "top" : "sweater",
+  "bottom" : "pants",
+  "colors" : {
+    "bottom" : "#3D3929",
+    "eyes" : "#CC785C",
+    "hair" : "#8A4B32",
+    "shoes" : "#6B4A35",
+    "skin" : "#F1E4CF",
+    "top" : "#D97757"
+  }
+}
