@@ -46,6 +46,7 @@ class Job:
 class Options:
     voice: str | None = None
     voice_file: Path | None = None
+    words_file: Path | None = None      # fertige Wortzeiten statt faster-whisper
     music: bool = True
     whisper: bool = True
     script_only: bool = False
@@ -167,8 +168,10 @@ class Pipeline:
         script, wav, spoken = self._voice(job, script, voice, research, work)
         total = min(spoken + cfg.video.end_padding, cfg.duration.max_hard)
 
-        self.progress.stage("timing", "faster-whisper hört die Tonspur ab" if self.opt.whisper else "geschätzt")
-        display_words, timed_words, timing = word_timings(wav, script, cfg, job.lang, use_whisper=self.opt.whisper)
+        self.progress.stage("timing", "Wortzeiten aus Datei" if self.opt.words_file else
+                            "faster-whisper hört die Tonspur ab" if self.opt.whisper else "geschätzt")
+        display_words, timed_words, timing = word_timings(wav, script, cfg, job.lang, use_whisper=self.opt.whisper,
+                                                          words_file=self.opt.words_file)
         spans = scene_spans(timed_words, total)
         shots = plan_shots(spans, script, job.niche, cfg)
         log.info("%d Szenen → %d Shots (Ø %.1f s)", len(spans), len(shots), total / len(shots))
@@ -213,7 +216,7 @@ class Pipeline:
                   for s in source_check if s["erreichbar"] is False]
         notes += [f"Quelle stammt nicht aus der Websuche, bitte prüfen: {s['url']}"
                   for s in source_check if s["erreichbar"] and s["in_recherche"] is False]
-        if timing["methode"] != "faster-whisper":
+        if timing["methode"] == "geschaetzt":
             notes.append("Untertitel-Timing nur geschätzt (ohne faster-whisper)")
         meta = self._meta(job, script, research, voice, check, spoken, audio, timing, shots, source_check, notes)
         (out_dir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

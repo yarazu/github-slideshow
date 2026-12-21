@@ -1,7 +1,11 @@
+import json
 import re
 
-from factory.subtitles import (Word, align, build_ass, display_text, group_words, scene_spans,
-                               script_tokens)
+import pytest
+
+from factory.errors import SubtitleError
+from factory.subtitles import (Word, align, build_ass, display_text, group_words, load_words, scene_spans,
+                               script_tokens, word_timings)
 
 
 def heard_from(tokens, start=0.0, step=0.4):
@@ -87,3 +91,23 @@ def test_hook_lines_are_balanced(cfg):
     assert lines == ["3 HERZEN.", "BLAUES BLUT."]
     assert balanced_lines(meter, "KURZ", 140, 920) == ["KURZ"]
     assert balanced_lines(meter, "DONAUDAMPFSCHIFFFAHRTSGESELLSCHAFT", 140, 920) is None
+
+
+def test_words_file_replaces_whisper(tmp_path, cfg, script):
+    heard = heard_from(script_tokens(script))
+    words = [{"text": "[flüsternd]", "type": "word", "start": 0, "end": 0.05}]   # Regieanweisung zählt nicht
+    words += [{"text": w.text, "type": "word", "start": w.start, "end": w.end} for w in heard]
+    path = tmp_path / "woerter.json"
+    path.write_text(json.dumps({"words": words}), encoding="utf-8")
+    shown, timed, info = word_timings(tmp_path / "fehlt.wav", script, cfg, "de", words_file=path)
+    assert [w.text for w in shown] == [w.text for w in heard]
+    assert timed[3].start == pytest.approx(heard[3].start)
+    assert info["methode"] == "wortzeiten-datei" and info["uebereinstimmung"] == 1.0
+
+
+@pytest.mark.parametrize("content", ["kaputt", "[]", '{"text": "x"}', '[{"text": "x"}]'])
+def test_words_file_errors_are_clear(tmp_path, content):
+    path = tmp_path / "woerter.json"
+    path.write_text(content, encoding="utf-8")
+    with pytest.raises(SubtitleError):
+        load_words(path)

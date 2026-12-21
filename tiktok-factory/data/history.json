@@ -1,1 +1,42 @@
-[]
+[
+  {
+    "datum": "2026-12-21",
+    "ordner": "2026-12-21_der-zombie-pilz",
+    "nische": "tiere",
+    "gruppe": "evergreen",
+    "thema": "Der Zombie-Pilz",
+    "titel": "Der Zombie-Pilz",
+    "hook": "Dieser Pilz steuert Ameisen. Aber ihr Gehirn rührt er nicht an.",
+    "dauer_s": 72.93,
+    "musik": "zombie_dark_ambient.mp3",
+    "media_ids": [
+      "lokal:hook_1.mp4",
+      "lokal:hook_2.mp4",
+      "lokal:jungle.mp4",
+      "lokal:spores_1.mp4",
+      "lokal:spores_2.mp4",
+      "lokal:normal_1.mp4",
+      "lokal:normal_2.mp4",
+      "lokal:network_1.mp4",
+      "lokal:network_2.mp4",
+      "lokal:lab_1.mp4",
+      "lokal:lab_2.mp4",
+      "lokal:brain_1.mp4",
+      "lokal:brain_2.mp4",
+      "lokal:wander.mp4",
+      "lokal:sapling_1.mp4",
+      "lokal:sapling_2.mp4",
+      "lokal:bite_1.mp4",
+      "lokal:bite_2.mp4",
+      "lokal:jaw_1.mp4",
+      "lokal:jaw_2.mp4",
+      "lokal:burst.mp4",
+      "lokal:stalk.mp4",
+      "lokal:trail.mp4",
+      "lokal:quarry.mp4",
+      "lokal:fossil.mp4",
+      "lokal:ancient.mp4",
+      "lokal:final.mp4"
+    ]
+  }
+]

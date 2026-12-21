@@ -1,0 +1,98 @@
+{
+  "titel": "Der Zombie-Pilz",
+  "hook": "Dieser Pilz steuert Ameisen. Aber ihr Gehirn rührt er nicht an.",
+  "hook_overlay": "Er steuert ihren Körper.",
+  "hook_pexels_suchbegriffe": ["hook"],
+  "szenen": [
+    {
+      "text": "Er heißt Ophiocordyceps und lebt zum Beispiel im Regenwald.",
+      "pexels_suchbegriffe": ["jungle"]
+    },
+    {
+      "text": "Seine Sporen landen auf einer Ameise und bohren sich durch ihren Panzer.",
+      "pexels_suchbegriffe": ["spores"]
+    },
+    {
+      "text": "Von außen siehst du erst mal nichts. Aber innen wächst etwas heran.",
+      "pexels_suchbegriffe": ["normal"]
+    },
+    {
+      "text": "Der Pilz wuchert durch ihren Körper und umschließt die Muskeln wie ein Netz.",
+      "pexels_suchbegriffe": ["network"]
+    },
+    {
+      "text": "Forscher haben das in 3D sichtbar gemacht. Und dann kam der Schock.",
+      "pexels_suchbegriffe": ["lab"]
+    },
+    {
+      "text": "Überall steckten Pilzzellen. Nur im Gehirn fanden sie keine einzige.",
+      "pexels_suchbegriffe": ["brain"]
+    },
+    {
+      "text": "Dann verlässt die Ameise ihre Kolonie und taumelt durchs Unterholz.",
+      "pexels_suchbegriffe": ["wander"]
+    },
+    {
+      "text": "Etwa 25 Zentimeter über dem Boden stoppt sie. Genau dort wächst der Pilz am besten.",
+      "pexels_suchbegriffe": ["sapling"]
+    },
+    {
+      "text": "Jetzt beißt sie in die Unterseite eines Blattes. Es ist ihr letzter Biss.",
+      "pexels_suchbegriffe": ["bite"]
+    },
+    {
+      "text": "Ihre Kiefermuskeln verkrampfen so stark, dass sie nie wieder loslässt. Nicht mal im Tod.",
+      "pexels_suchbegriffe": ["jaw"]
+    },
+    {
+      "text": "Und dann bricht es aus ihr heraus.",
+      "pexels_suchbegriffe": ["burst"]
+    },
+    {
+      "text": "Ein Stiel wächst aus ihrem Nacken und lässt neue Sporen auf den Boden regnen. Direkt auf die nächsten Ameisen.",
+      "pexels_suchbegriffe": ["stalk", "trail"]
+    },
+    {
+      "text": "Das Verrückteste kommt aber aus Hessen.",
+      "pexels_suchbegriffe": ["quarry"]
+    },
+    {
+      "text": "In der Grube Messel lag ein versteinertes Blatt mit genau solchen Bissspuren. 48 Millionen Jahre alt.",
+      "pexels_suchbegriffe": ["fossil", "ancient"]
+    },
+    {
+      "text": "Lange bevor es uns Menschen gab, war er also wohl schon da.",
+      "pexels_suchbegriffe": ["final"]
+    }
+  ],
+  "schluss_typ": "loop",
+  "beschreibung": "Der Zombie-Pilz Ophiocordyceps steuert Ameisen, ohne ihr Gehirn zu befallen. Und das Fossil dazu liegt in Hessen. 3D-Szenen und Fossil sind Illustrationen. Karte: svg-maps (CC BY 4.0). Stimme & Musik: elevenlabs.io",
+  "hashtags": ["#zombiepilz", "#natur", "#wusstestdu", "#biologie", "#gruselig"],
+  "quellen": [
+    {
+      "fakt": "Pilzzellen durchziehen den Körper und bilden Netzwerke um die Muskeln; im Gehirn fanden sich keine (PNAS 2017).",
+      "quelle": "Fredericksen et al., PNAS",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5703306"
+    },
+    {
+      "fakt": "Befallene Ameisen verlassen die Kolonie, stürzen und taumeln und verbeißen sich in Blattadern auf der Blattunterseite.",
+      "quelle": "Hughes et al., BMC Ecology 2011",
+      "url": "https://www.biomedcentral.com/1472-6785/11/13"
+    },
+    {
+      "fakt": "Tote Ameisen hängen im Mittel etwa 25 cm über dem Boden, unter Bedingungen, die das Pilzwachstum begünstigen.",
+      "quelle": "Andersen et al., American Naturalist 2009",
+      "url": "https://pure.psu.edu/en/publications/the-life-of-a-dead-ant-the-expression-of-an-adaptive-extended-phe/"
+    },
+    {
+      "fakt": "Der Todesbiss entsteht durch überstark verkrampfte Kiefermuskeln.",
+      "quelle": "Mangold et al., J. Exp. Biol. 2019",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31315924/"
+    },
+    {
+      "fakt": "Ein 48 Millionen Jahre altes Blatt aus Messel trägt Bissspuren, wie sie der Todesbiss hinterlässt.",
+      "quelle": "Hughes, Wappler & Labandeira, Biology Letters 2010",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3030878"
+    }
+  ]
+}

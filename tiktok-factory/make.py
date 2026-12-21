@@ -46,6 +46,9 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--count", type=int, default=1, help="Anzahl Videos (nur mit --niche)")
     p.add_argument("--voice", help="Stimme: z. B. de-DE-KatjaNeural, azure, elevenlabs oder elevenlabs:<voice_id>")
     p.add_argument("--voice-file", type=Path, help="eigene Aufnahme statt KI-Stimme (mit --script-file)")
+    p.add_argument("--words-file", type=Path,
+                   help="fertige Wortzeiten (JSON, z. B. ElevenLabs Speech to Text) statt faster-whisper, "
+                        "mit --voice-file")
     p.add_argument("--lang", choices=["de", "en"], default="de", help="Sprache (Standard: de)")
     p.add_argument("--no-music", action="store_true", help="ohne Hintergrundmusik")
     p.add_argument("--script-only", action="store_true",
@@ -69,6 +72,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     if args.voice_file and not args.script_file:
         p.error("--voice-file braucht das passende Skript: erst `--topic … --script-only`, einsprechen, dann "
                 "`--script-file output/…/skript.json --voice-file aufnahme.mp3`.")
+    if args.words_file and not args.voice_file:
+        p.error("--words-file gehört zu einer eigenen Tonspur (--voice-file).")
     if args.voice_file and args.voice:
         p.error("--voice und --voice-file schließen sich aus.")
     if args.script_only and args.script_file:
@@ -113,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     history = History(cfg.paths.data / "history.json")
-    options = Options(voice=args.voice, voice_file=args.voice_file, music=not args.no_music,
+    options = Options(voice=args.voice, voice_file=args.voice_file, words_file=args.words_file, music=not args.no_music,
                       whisper=not args.no_whisper, script_only=args.script_only, keep_work=args.keep_work,
                       web_search=cfg.env_bool("SCRIPT_WEB_SEARCH", True))
     pipeline = Pipeline(cfg, history, options)

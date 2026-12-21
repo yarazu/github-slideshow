@@ -159,6 +159,7 @@ python make.py --script-file beispiele/oktopus.json --niche tiere
 |---|---|
 | `--voice de-DE-KatjaNeural` | andere Azure-Stimme; auch `azure`, `elevenlabs`, `elevenlabs:<voice_id>` |
 | `--voice-file aufnahme.mp3` | deine eigene Aufnahme statt KI-Stimme (zusammen mit `--script-file`) |
+| `--words-file woerter.json` | fertige Wortzeiten statt faster-whisper, z. B. aus ElevenLabs „Speech to Text“ (zusammen mit `--voice-file`) |
 | `--lang de` / `--lang en` | Sprache von Skript, Stimme und Untertiteln |
 | `--no-music` | ohne Hintergrundmusik |
 | `--script-only` | nur Skript erzeugen (zum Selbst-Einsprechen) |

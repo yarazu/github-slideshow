@@ -7,6 +7,7 @@ jedes Wort seiner Szene zugeordnet ist (für die Bildschnitte).
 from __future__ import annotations
 
 import difflib
+import json
 import logging
 import re
 import struct
@@ -108,6 +109,25 @@ def transcribe(wav: Path, cfg: Config, lang: str) -> list[Word]:
     return words
 
 
+def load_words(path: Path) -> list[Word]:
+    """Fertige Wort-Zeitstempel aus einer JSON-Datei, z. B. aus ElevenLabs „Speech to Text“ (Scribe).
+
+    Erwartet eine Liste von {"text", "start", "end"} oder ein Objekt mit dem Feld "words".
+    """
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        items = data["words"] if isinstance(data, dict) else data
+        words = [Word(str(w["text"]).strip(), float(w["start"]), float(w["end"]))
+                 for w in items if w.get("type", "word") == "word"]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise SubtitleError(f"Wortzeiten-Datei {path} nicht lesbar: {exc}") from exc
+    # Regieanweisungen wie [flüsternd] werden nicht gesprochen
+    words = [w for w in words if re.search(r"\w", w.text) and not re.fullmatch(r"\[.*\]", w.text)]
+    if not words:
+        raise SubtitleError(f"Wortzeiten-Datei {path} enthält keine Wörter.")
+    return words
+
+
 def estimate(wav: Path, tokens: list[Token]) -> list[Word]:
     """Notlösung ohne Whisper: Wörter proportional zur Länge über die Sprechpassagen verteilen."""
     total = media.duration(wav)
@@ -205,16 +225,17 @@ def assign_scenes(heard: list[Word], timed_script: list[Word]) -> list[Word]:
 
 
 def word_timings(wav: Path, script: Script, cfg: Config, lang: str, *,
-                 use_whisper: bool = True) -> tuple[list[Word], list[Word], dict]:
+                 use_whisper: bool = True, words_file: Path | None = None) -> tuple[list[Word], list[Word], dict]:
     """Liefert (Wörter für die Untertitel, Skript-Wörter mit Zeiten für den Schnitt, Info)."""
     tokens = script_tokens(script)
-    if not use_whisper:
+    if not use_whisper and not words_file:
         log.warning("Ohne Whisper: Wortzeiten werden nur geschätzt (--no-whisper).")
         words = estimate(wav, tokens)
         return words, words, {"methode": "geschaetzt"}
-    heard = transcribe(wav, cfg, lang)
+    heard = load_words(words_file) if words_file else transcribe(wav, cfg, lang)
     timed, ratio = align(tokens, heard)
-    info = {"methode": "faster-whisper", "modell": cfg.whisper.model, "uebereinstimmung": round(ratio, 3)}
+    info = {"methode": "wortzeiten-datei"} if words_file else {"methode": "faster-whisper", "modell": cfg.whisper.model}
+    info["uebereinstimmung"] = round(ratio, 3)
     log.info("Abgleich Skript ↔ Tonspur: %.0f %% der Wörter exakt wiedergefunden", ratio * 100)
     if ratio < cfg.whisper.min_match:
         log.warning("Die Tonspur weicht stark vom Skript ab – Untertitel zeigen den erkannten Text.")
